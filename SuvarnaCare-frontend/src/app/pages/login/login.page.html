@@ -1,168 +1,129 @@
 <ion-content [fullscreen]="true" class="login-content">
   <div class="auth-wrapper">
-    
-    <!-- Top Decorative Ayurvedic Elements -->
-    <div class="decorative-blob blob-1"></div>
-    <div class="decorative-blob blob-2"></div>
-
     <div class="auth-container">
-      
-      <!-- Brand Header -->
-      <div class="brand-hero">
-        <div class="brand-logo-glow">
-          <div class="logo-box">
-            <ion-icon name="leaf-outline"></ion-icon>
-          </div>
+      <header class="brand-hero">
+        <div class="logo-box" aria-hidden="true">
+          <ion-icon name="leaf-outline"></ion-icon>
         </div>
         <h1 class="brand-title">SuvarnaCare</h1>
-        <p class="brand-tagline">Ayurvedic Child Wellness & Pushya Nakshatra System</p>
-      </div>
+        <p class="brand-tagline">Suvarnaprashana &amp; Pediatric Clinic Registry</p>
+      </header>
 
-      <!-- Auth Card -->
-      <div class="auth-card">
-        
+      <main class="auth-card">
         <div class="card-header">
-          <div class="header-icon-pill">
-            <ion-icon name="medkit-outline"></ion-icon>
-            <span>Doctor & Clinic Portal</span>
-          </div>
-          <h2>Sign In to Your Account</h2>
-          <p>Manage patient records, Pushya schedules, and SMS notifications</p>
+          <h2>Practitioner Sign In</h2>
+          <p>Access your patient registry, Pushya Nakshatra calendar, and WhatsApp reminders</p>
         </div>
 
-        <!-- Feedback Alert Messages -->
         @if (errorMessage()) {
-          <div class="alert-box error-alert">
-            <ion-icon name="alert-circle-outline"></ion-icon>
+          <div class="alert-box error-alert" role="alert">
+            <ion-icon aria-hidden="true" name="alert-circle-outline"></ion-icon>
             <span>{{ errorMessage() }}</span>
           </div>
         }
 
         @if (successMessage()) {
-          <div class="alert-box success-alert">
-            <ion-icon name="checkmark-circle-outline"></ion-icon>
+          <div class="alert-box success-alert" role="status">
+            <ion-icon aria-hidden="true" name="checkmark-circle-outline"></ion-icon>
             <span>{{ successMessage() }}</span>
           </div>
         }
 
-        <!-- Login Form -->
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
-          
-          <!-- Email / Phone Input -->
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
           <div class="form-group">
             <label for="emailOrPhone">Email or Registered Phone</label>
-            <div class="input-container" [class.has-error]="emailOrPhoneControl?.invalid && emailOrPhoneControl?.touched">
-              <ion-icon name="mail-outline" class="input-icon"></ion-icon>
+            <div
+              class="input-container"
+              [class.has-error]="emailOrPhoneControl?.invalid && emailOrPhoneControl?.touched"
+            >
+              <ion-icon aria-hidden="true" name="mail-outline" class="input-icon"></ion-icon>
               <input
                 id="emailOrPhone"
                 type="text"
                 formControlName="emailOrPhone"
-                placeholder="doctor@suvarnacare.com or 9876500000"
+                placeholder="doctor@suvarnacare.com"
                 autocomplete="username"
+                [attr.aria-invalid]="emailOrPhoneControl?.invalid && emailOrPhoneControl?.touched"
+                aria-describedby="emailOrPhone-error"
               />
             </div>
             @if (emailOrPhoneControl?.invalid && emailOrPhoneControl?.touched) {
-              <span class="field-error">Please enter your email or registered phone number</span>
+              <span id="emailOrPhone-error" class="field-error">
+                Please enter your email or registered phone number
+              </span>
             }
           </div>
 
-          <!-- Password Input -->
           <div class="form-group">
-            <div class="label-row">
-              <label for="password">Password</label>
-            </div>
-            <div class="input-container" [class.has-error]="passwordControl?.invalid && passwordControl?.touched">
-              <ion-icon name="lock-closed-outline" class="input-icon"></ion-icon>
+            <label for="password">Password</label>
+            <div
+              class="input-container"
+              [class.has-error]="passwordControl?.invalid && passwordControl?.touched"
+            >
+              <ion-icon aria-hidden="true" name="lock-closed-outline" class="input-icon"></ion-icon>
               <input
                 id="password"
                 [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
-                placeholder="••••••••"
+                placeholder="Enter your password"
                 autocomplete="current-password"
+                [attr.aria-invalid]="passwordControl?.invalid && passwordControl?.touched"
+                aria-describedby="password-error"
               />
               <button
                 type="button"
                 class="password-toggle-btn"
                 (click)="togglePasswordVisibility()"
-                tabindex="-1"
-                aria-label="Toggle password visibility"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
               >
-                <ion-icon [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                <ion-icon aria-hidden="true" [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
               </button>
             </div>
             @if (passwordControl?.invalid && passwordControl?.touched) {
-              <span class="field-error">Password is required (at least 6 characters)</span>
+              <span id="password-error" class="field-error">
+                Password is required (minimum 6 characters)
+              </span>
             }
           </div>
 
-          <!-- Options Row -->
           <div class="form-options">
             <label class="remember-me-label">
               <ion-checkbox formControlName="rememberMe" justify="start" class="custom-checkbox"></ion-checkbox>
-              <span>Remember me</span>
+              <span>Keep me signed in on this device</span>
             </label>
-            <span class="storage-badge" title="Credentials safely cached in local storage">
-              <ion-icon name="shield-checkmark-outline"></ion-icon>
-              Local Storage
-            </span>
           </div>
 
-          <!-- Submit Button -->
-          <button
-            type="submit"
-            class="submit-btn"
-            [disabled]="isSubmitting() || loginForm.invalid"
-          >
+          <button type="submit" class="submit-btn" [disabled]="isSubmitting()">
             @if (isSubmitting()) {
               <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
-              <span>Authenticating...</span>
+              <span>Signing in...</span>
             } @else {
               <span>Sign In</span>
-              <ion-icon name="arrow-forward-outline"></ion-icon>
+              <ion-icon aria-hidden="true" name="arrow-forward-outline"></ion-icon>
             }
           </button>
-
         </form>
 
-        <!-- Quick Demo Account Fill -->
         <div class="demo-account-section">
-          <div class="divider">
-            <span>OR TEST WITH DEMO</span>
-          </div>
+          <div class="divider"><span>Evaluation Account</span></div>
           <button type="button" class="demo-btn" (click)="fillDemoCredentials()">
-            <div class="demo-avatar">MV</div>
+            <div class="demo-avatar" aria-hidden="true">MV</div>
             <div class="demo-text">
-              <strong>1-Click Quick Demo Login</strong>
-              <small>Dr. Meera Vaidya (Suvarna Prashan Specialist)</small>
+              <strong>Use Demo Clinic Credentials</strong>
+              <small>Dr. Meera Vaidya · doctor&#64;suvarnacare.com</small>
             </div>
-            <ion-icon name="sparkles-outline" class="sparkle-icon"></ion-icon>
+            <ion-icon aria-hidden="true" name="arrow-forward-outline" class="demo-arrow"></ion-icon>
           </button>
         </div>
 
-        <!-- Footer / Register Link -->
         <div class="card-footer">
-          <p>Don't have a registered clinic account?</p>
+          <p>New to SuvarnaCare?</p>
           <a routerLink="/register" class="register-link">
-            <span>Register New Clinic / Doctor</span>
-            <ion-icon name="person-add-outline"></ion-icon>
+            <ion-icon aria-hidden="true" name="person-add-outline"></ion-icon>
+            <span>Register Clinic Account</span>
           </a>
         </div>
-
-      </div>
-
-      <!-- Trust Badges Footer -->
-      <div class="trust-footer">
-        <div class="trust-item">
-          <ion-icon name="shield-checkmark-outline"></ion-icon>
-          <span>Offline & Local Storage Ready</span>
-        </div>
-        <div class="trust-dot">•</div>
-        <div class="trust-item">
-          <ion-icon name="leaf-outline"></ion-icon>
-          <span>Ayurvedic Standards</span>
-        </div>
-      </div>
-
+      </main>
     </div>
   </div>
 </ion-content>

@@ -8,6 +8,7 @@ import {
 } from '../interfaces/doctor.backend.interface.js';
 import { getSqlPool, isSqlConnected } from '../database/sql-connection.js';
 import { hashPassword } from '../utils/password.util.js';
+import { logger } from '../utils/logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,18 +38,17 @@ export class DoctorRepository {
         fs.writeFileSync(DB_FILE_PATH, JSON.stringify(DEFAULT_DOCTORS, null, 2), 'utf-8');
       }
     } catch (err: any) {
-      console.warn('⚠️ [DoctorRepository] Could not initialize fallback JSON storage:', err.message);
+      logger.warn('Could not initialize doctor fallback JSON storage', { error: err?.message });
     }
   }
 
   private readFallbackData(): IDoctorEntity[] {
     try {
       if (fs.existsSync(DB_FILE_PATH)) {
-        const raw = fs.readFileSync(DB_FILE_PATH, 'utf-8');
-        return JSON.parse(raw);
+        return JSON.parse(fs.readFileSync(DB_FILE_PATH, 'utf-8'));
       }
     } catch (err: any) {
-      console.warn('⚠️ [DoctorRepository] Fallback file read error:', err.message);
+      logger.warn('Doctor fallback file read error', { error: err?.message });
     }
     return DEFAULT_DOCTORS;
   }
@@ -57,7 +57,7 @@ export class DoctorRepository {
     try {
       fs.writeFileSync(DB_FILE_PATH, JSON.stringify(doctors, null, 2), 'utf-8');
     } catch (err: any) {
-      console.warn('⚠️ [DoctorRepository] Fallback file write error:', err.message);
+      logger.warn('Doctor fallback file write error', { error: err?.message });
     }
   }
 
@@ -71,103 +71,72 @@ export class DoctorRepository {
     };
   }
 
-  /**
-   * Find doctor by email in MySQL (or JSON fallback).
-   */
-  async findByEmailOrPhone(identifier: string): Promise<IDoctorEntity | null> {
-    return this.findByEmail(identifier);
-  }
-
-  /**
-   * Find doctor by email in MySQL (or JSON fallback).
-   */
   async findByEmail(email: string): Promise<IDoctorEntity | null> {
     const cleanEmail = email.trim().toLowerCase();
+    const pool = getSqlPool();
 
-    if (isSqlConnected()) {
-      const pool = getSqlPool();
-      if (pool) {
-        try {
-          const [rows]: any = await pool.execute(
-            'SELECT id, email, password, created_at, updated_at FROM Doctors WHERE LOWER(email) = ? LIMIT 1',
-            [cleanEmail]
-          );
-          if (rows && rows.length > 0) {
-            return this.mapRowToEntity(rows[0]);
-          }
-        } catch (err: any) {
-          console.warn('⚠️ [DoctorRepository] MySQL findByEmail query failed, checking fallback:', err.message);
+    if (isSqlConnected() && pool) {
+      try {
+        const [rows]: any = await pool.execute(
+          'SELECT id, email, password, created_at, updated_at FROM Doctors WHERE LOWER(email) = ? LIMIT 1',
+          [cleanEmail]
+        );
+        if (rows?.length > 0) {
+          return this.mapRowToEntity(rows[0]);
         }
+      } catch (err: any) {
+        logger.warn('MySQL findByEmail failed; checking JSON fallback', { error: err?.message });
       }
     }
 
-    // Fallback JSON search
-    const doctors = this.readFallbackData();
-    const found = doctors.find((d) => d.email.toLowerCase() === cleanEmail);
-    return found || null;
+    return this.readFallbackData().find((d) => d.email.toLowerCase() === cleanEmail) || null;
   }
 
-  /**
-   * Find doctor by ID in MySQL (or JSON fallback).
-   */
   async findById(id: string): Promise<IDoctorEntity | null> {
-    if (isSqlConnected()) {
-      const pool = getSqlPool();
-      if (pool) {
-        try {
-          const [rows]: any = await pool.execute(
-            'SELECT id, email, password, created_at, updated_at FROM Doctors WHERE id = ? LIMIT 1',
-            [id]
-          );
-          if (rows && rows.length > 0) {
-            return this.mapRowToEntity(rows[0]);
-          }
-        } catch (err: any) {
-          console.warn('⚠️ [DoctorRepository] MySQL findById query failed, checking fallback:', err.message);
+    const pool = getSqlPool();
+
+    if (isSqlConnected() && pool) {
+      try {
+        const [rows]: any = await pool.execute(
+          'SELECT id, email, password, created_at, updated_at FROM Doctors WHERE id = ? LIMIT 1',
+          [id]
+        );
+        if (rows?.length > 0) {
+          return this.mapRowToEntity(rows[0]);
         }
+      } catch (err: any) {
+        logger.warn('MySQL findById failed; checking JSON fallback', { error: err?.message });
       }
     }
 
-    const doctors = this.readFallbackData();
-    const found = doctors.find((d) => d.id === id);
-    return found || null;
+    return this.readFallbackData().find((d) => d.id === id) || null;
   }
 
-  /**
-   * Create a new doctor storing only email and hashed password in MySQL (and update JSON fallback).
-   */
   async create(dto: ICreateDoctorDto): Promise<IDoctorEntity> {
-    const newId = `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const now = new Date().toISOString();
     const hashedPassword = hashPassword(dto.password);
-    const cleanEmail = dto.email.trim().toLowerCase();
-
     const newDoctor: IDoctorEntity = {
-      id: newId,
-      email: cleanEmail,
+      id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      email: dto.email.trim().toLowerCase(),
       password: hashedPassword,
-      createdAt: now,
+      createdAt: new Date().toISOString(),
     };
 
-    if (isSqlConnected()) {
-      const pool = getSqlPool();
-      if (pool) {
-        try {
-          await pool.execute(
-            `INSERT INTO Doctors (id, email, password) VALUES (?, ?, ?)`,
-            [newDoctor.id, newDoctor.email, hashedPassword]
-          );
-        } catch (err: any) {
-          console.warn('⚠️ [DoctorRepository] MySQL create doctor failed, writing to fallback:', err.message);
-        }
+    const pool = getSqlPool();
+    if (isSqlConnected() && pool) {
+      try {
+        await pool.execute('INSERT INTO Doctors (id, email, password) VALUES (?, ?, ?)', [
+          newDoctor.id,
+          newDoctor.email,
+          hashedPassword,
+        ]);
+      } catch (err: any) {
+        logger.warn('MySQL create doctor failed; writing to JSON fallback', { error: err?.message });
       }
     }
 
-    // Always update fallback JSON cache
     const doctors = this.readFallbackData();
     doctors.push(newDoctor);
     this.writeFallbackData(doctors);
-
     return newDoctor;
   }
 }

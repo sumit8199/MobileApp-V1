@@ -1,13 +1,92 @@
 .dashboard {
-  padding: 20px 16px;
+  padding: 20px 16px 28px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  max-width: 920px;
+  margin: 0 auto;
 }
 
-/* ==========================
-   Stats Grid
-========================== */
+.session-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius-xl);
+  background: #143721;
+  color: #ffffff;
+  border: 1px solid rgba(212, 172, 78, 0.3);
+}
+
+.banner-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.banner-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-gold-light);
+  margin-bottom: 4px;
+}
+
+.banner-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.banner-meta {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+.banner-countdown {
+  flex-shrink: 0;
+  min-width: 78px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(212, 172, 78, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.countdown-value {
+  font-family: var(--font-heading);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--brand-gold-light);
+}
+
+.countdown-unit {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
 
 .card-grid {
   display: grid;
@@ -15,135 +94,8 @@
   gap: 12px;
 }
 
-/* ==========================
-   Hero Card
-========================== */
-
-.hero-card {
-  position: relative;
-  overflow: hidden;
-  padding: 16px;
-  border-radius: 24px;
-  background: var(--brand-green);
-  border: 1px solid var(--card-border);
-}
-
-.hero-circle-top {
-  position: absolute;
-  top: -32px;
-  right: -32px;
-  width: 144px;
-  height: 144px;
-  border-radius: 50%;
-  opacity: 0.12;
-}
-
-.hero-circle-bottom {
-  position: absolute;
-  bottom: -24px;
-  right: 48px;
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  opacity: 0.06;
-}
-
-.hero-content {
-  position: relative;
-}
-
-.hero-title {
-  margin-bottom: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.hero-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.hero-details {
-  flex: 1;
-}
-
-.hero-date {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: white;
-  font-family: "Playfair Display", serif;
-}
-
-.hero-subtitle {
-  margin-top: 4px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.hero-days {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.hero-days-value {
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1;
-  color: white;
-}
-
-.hero-days-label {
-  margin-top: 2px;
-  font-size: 9px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.hero-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.hero-tag {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.hero-tag-gold {
-  background: rgba(212, 175, 55, .2);
-  color: #D4AF37;
-}
-
-.hero-tag-light {
-  background: rgba(255, 255, 255, .12);
-  color: rgba(255, 255, 255, .9);
-}
-
-:host-context(.ion-palette-dark) {
-  .hero-card {
-    background: linear-gradient(135deg, #143324, #1b4332);
-    border-color: rgba(223, 185, 86, 0.25);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+@media (min-width: 720px) {
+  .card-grid {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
-

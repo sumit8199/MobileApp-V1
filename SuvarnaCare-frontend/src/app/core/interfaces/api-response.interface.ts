@@ -17,9 +17,15 @@ export interface ApiResponse<T> {
 
 export interface ServiceHealthStatus {
   service: string;
+  modules?: string[];
   status: 'UP' | 'DOWN' | 'CONNECTING';
-  database: string;
+  database?: string;
   databaseConnected: boolean;
+  connections?: {
+    mysql?: { connected?: boolean; mode?: string };
+    scheduler?: { isRunning?: boolean };
+    whatsapp?: { mode?: string; configured?: boolean };
+  };
   timestamp: string;
 }
 

@@ -16,6 +16,8 @@ const STORAGE_KEY_TOKEN = 'suvarna_token';
 const STORAGE_KEY_USERS = 'suvarna_registered_users';
 const STORAGE_KEY_SESSION = 'suvarna_auth_session';
 const STORAGE_KEY_REMEMBERED = 'suvarna_remembered_identifier';
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 const DEFAULT_DEMO_USER: User = {
   id: 'usr_demo_001',
@@ -40,7 +42,6 @@ export class AuthService {
   private router = inject(Router);
   private authApiUrl = environment.authApiUrl || 'http://localhost:5001/api/auth';
 
-  // Reactive state using Angular Signals
   public currentUser = signal<User | null>(null);
   public isAuthenticated = computed(() => !!this.currentUser());
   public isLoading = signal<boolean>(false);
@@ -50,26 +51,17 @@ export class AuthService {
     this.restoreSession();
   }
 
-  /**
-   * Ensure default demo user exists for seamless evaluation & offline testing
-   */
   private seedDefaultUsersIfEmpty(): void {
     const existingUsers = this.storage.getItem<User[]>(STORAGE_KEY_USERS, []);
-    if (!existingUsers || existingUsers.length === 0) {
+    if (!existingUsers?.length) {
       this.storage.setItem(STORAGE_KEY_USERS, [DEFAULT_DEMO_USER]);
     }
   }
 
-  /**
-   * Restore previous active session from local storage if valid
-   */
   private restoreSession(): void {
     const session = this.storage.getItem<AuthSession>(STORAGE_KEY_SESSION);
-    if (session && session.user && session.expiresAt > Date.now()) {
-      // Ensure token is synced into localStorage
-      if (session.token && typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(STORAGE_KEY_TOKEN, session.token);
-      }
+    if (session?.user && session.expiresAt > Date.now()) {
+      this.writeTokenToLocalStorage(session.token);
       this.currentUser.set(session.user);
     } else if (session && session.expiresAt <= Date.now()) {
       this.clearStorageSession();
@@ -77,9 +69,39 @@ export class AuthService {
     }
   }
 
-  /**
-   * Cleans up both token and session from localStorage
-   */
+  private writeTokenToLocalStorage(token?: string): void {
+    if (token && typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY_TOKEN, token);
+    }
+  }
+
+  private persistSession(
+    user: User,
+    token: string,
+    rememberMe: boolean,
+    rememberedIdentifier?: string
+  ): void {
+    this.writeTokenToLocalStorage(token);
+    const session: AuthSession = {
+      user,
+      token,
+      createdAt: new Date().toISOString(),
+      expiresAt: Date.now() + (rememberMe ? THIRTY_DAYS_MS : ONE_DAY_MS),
+      rememberMe,
+    };
+    this.storage.setItem(STORAGE_KEY_SESSION, session);
+
+    if (rememberedIdentifier !== undefined) {
+      if (rememberMe && rememberedIdentifier) {
+        this.storage.setItem(STORAGE_KEY_REMEMBERED, rememberedIdentifier);
+      } else {
+        this.storage.removeItem(STORAGE_KEY_REMEMBERED);
+      }
+    }
+
+    this.currentUser.set(user);
+  }
+
   private clearStorageSession(): void {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.removeItem(STORAGE_KEY_TOKEN);
@@ -87,53 +109,30 @@ export class AuthService {
     this.storage.removeItem(STORAGE_KEY_SESSION);
   }
 
-  /**
-   * Retrieves active JWT token from localStorage or session storage
-   */
   public getToken(): string {
     if (typeof window !== 'undefined' && window.localStorage) {
       const directToken = window.localStorage.getItem(STORAGE_KEY_TOKEN);
-      if (directToken) {
-        return directToken;
-      }
+      if (directToken) return directToken;
     }
-    const session = this.storage.getItem<AuthSession>(STORAGE_KEY_SESSION);
-    if (session && session.token) {
-      return session.token;
-    }
-    return '';
+    return this.storage.getItem<AuthSession>(STORAGE_KEY_SESSION)?.token || '';
   }
 
-  /**
-   * Helper to extract initials from doctor/user name or email
-   */
   public generateInitials(nameOrEmail?: string): string {
     if (!nameOrEmail) return 'DR';
     const cleanName = nameOrEmail.replace(/^(Dr\.|Doctor|Vaidya|Mr\.|Mrs\.|Ms\.)\s+/i, '').trim();
     if (cleanName.includes('@')) {
-      const prefix = cleanName.split('@')[0];
-      return prefix.substring(0, 2).toUpperCase();
+      return cleanName.split('@')[0].substring(0, 2).toUpperCase();
     }
     const parts = cleanName.split(/\s+/).filter(Boolean);
-    if (parts.length === 1) {
-      return parts[0].substring(0, 2).toUpperCase();
-    }
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
+    if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     return 'DR';
   }
 
-  /**
-   * Retrieve all registered users from local storage
-   */
   public getRegisteredUsers(): User[] {
     return this.storage.getItem<User[]>(STORAGE_KEY_USERS, []) || [];
   }
 
-  /**
-   * Formats user entity ensuring fallback initials and display values
-   */
   private enrichUser(user: User): User {
     return {
       ...user,
@@ -142,16 +141,13 @@ export class AuthService {
     };
   }
 
-  /**
-   * Register a new user via backend POST /api/auth/register (with offline fallback)
-   */
   public register(data: RegisterData): Observable<AuthResponse> {
     this.isLoading.set(true);
 
     return this.http.post<AuthResponse>(`${this.authApiUrl}/register`, data).pipe(
       map((res) => {
         this.isLoading.set(false);
-        if (res && res.success && res.token && res.user) {
+        if (res?.success && res.token && res.user) {
           const enrichedUser = this.enrichUser({
             ...res.user,
             name: data.name || res.user.name,
@@ -161,40 +157,20 @@ export class AuthService {
             specialization: data.specialization || res.user.specialization,
             registrationNo: data.registrationNo || res.user.registrationNo,
           });
-
-          // Store JWT directly in localStorage
-          if (typeof window !== 'undefined' && window.localStorage) {
-            window.localStorage.setItem(STORAGE_KEY_TOKEN, res.token);
-          }
-
-          const session: AuthSession = {
-            user: enrichedUser,
-            token: res.token,
-            createdAt: new Date().toISOString(),
-            expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000, // 30 days
-            rememberMe: true,
-          };
-          this.storage.setItem(STORAGE_KEY_SESSION, session);
-          this.currentUser.set(enrichedUser);
-
-          // Update local registered cache
+          this.persistSession(enrichedUser, res.token, true);
           const users = this.getRegisteredUsers();
           users.push(enrichedUser);
           this.storage.setItem(STORAGE_KEY_USERS, users);
         }
         return res;
       }),
-      catchError((err) => {
-        console.warn('⚠️ [AuthService] Backend register failed, applying local fallback:', err?.error?.message || err.message);
+      catchError(() => {
         this.isLoading.set(false);
         return this.registerLocally(data);
       })
     );
   }
 
-  /**
-   * Login with email and password via backend POST /api/auth/login (with offline fallback)
-   */
   public login(credentials: LoginCredentials): Observable<AuthResponse> {
     this.isLoading.set(true);
 
@@ -208,49 +184,20 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${this.authApiUrl}/login`, payload).pipe(
       map((res) => {
         this.isLoading.set(false);
-        if (res && res.success && res.token && res.user) {
-          const sessionExpiresIn = credentials.rememberMe
-            ? 30 * 24 * 60 * 60 * 1000 // 30 days
-            : 24 * 60 * 60 * 1000; // 1 day
-
+        if (res?.success && res.token && res.user) {
           const enrichedUser = this.enrichUser(res.user);
-
-          // Store JWT token directly in localStorage
-          if (typeof window !== 'undefined' && window.localStorage) {
-            window.localStorage.setItem(STORAGE_KEY_TOKEN, res.token);
-          }
-
-          const session: AuthSession = {
-            user: enrichedUser,
-            token: res.token,
-            createdAt: new Date().toISOString(),
-            expiresAt: Date.now() + sessionExpiresIn,
-            rememberMe: !!credentials.rememberMe,
-          };
-          this.storage.setItem(STORAGE_KEY_SESSION, session);
-
           const identifier = credentials.email || credentials.emailOrPhone || '';
-          if (credentials.rememberMe && identifier) {
-            this.storage.setItem(STORAGE_KEY_REMEMBERED, identifier);
-          } else {
-            this.storage.removeItem(STORAGE_KEY_REMEMBERED);
-          }
-
-          this.currentUser.set(enrichedUser);
+          this.persistSession(enrichedUser, res.token, !!credentials.rememberMe, identifier);
         }
         return res;
       }),
-      catchError((err) => {
-        console.warn('⚠️ [AuthService] Backend login error, applying local fallback:', err?.error?.message || err.message);
+      catchError(() => {
         this.isLoading.set(false);
         return this.loginLocally(credentials);
       })
     );
   }
 
-  /**
-   * Local fallback registration
-   */
   private registerLocally(data: RegisterData): Observable<AuthResponse> {
     const users = this.getRegisteredUsers();
     const normalizedEmail = data.email.trim().toLowerCase();
@@ -259,7 +206,7 @@ export class AuthService {
       return of({
         success: false,
         message: 'An account with this email address already exists. Please login instead.',
-      }).pipe(delay(300));
+      }).pipe(delay(250));
     }
 
     const newUser: User = {
@@ -271,7 +218,9 @@ export class AuthService {
       clinicName: data.clinicName?.trim() || 'Ayurveda Wellness Center',
       qualification: data.qualification?.trim() || 'BAMS, MD (Ayurveda)',
       specialization: data.specialization?.trim() || 'Ayurvedic Practitioner',
-      registrationNo: data.registrationNo?.trim() || `AYUSH/${new Date().getFullYear()}/${Math.floor(1000 + Math.random() * 9000)}`,
+      registrationNo:
+        data.registrationNo?.trim() ||
+        `AYUSH/${new Date().getFullYear()}/${Math.floor(1000 + Math.random() * 9000)}`,
       initials: this.generateInitials(data.name || normalizedEmail),
       createdAt: new Date().toISOString(),
       lastLoginAt: new Date().toISOString(),
@@ -281,31 +230,16 @@ export class AuthService {
     this.storage.setItem(STORAGE_KEY_USERS, users);
 
     const token = `jwt_suvarna_token_${Date.now()}`;
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(STORAGE_KEY_TOKEN, token);
-    }
-
-    const session: AuthSession = {
-      user: newUser,
-      token,
-      createdAt: new Date().toISOString(),
-      expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
-      rememberMe: true,
-    };
-    this.storage.setItem(STORAGE_KEY_SESSION, session);
-    this.currentUser.set(newUser);
+    this.persistSession(newUser, token, true);
 
     return of({
       success: true,
-      message: `Welcome Dr. ${newUser.name}! Your account has been registered successfully.`,
+      message: `Welcome ${newUser.name}! Your account has been registered successfully.`,
       user: newUser,
-      token: session.token,
-    }).pipe(delay(350));
+      token,
+    }).pipe(delay(300));
   }
 
-  /**
-   * Local fallback login
-   */
   private loginLocally(credentials: LoginCredentials): Observable<AuthResponse> {
     const users = this.getRegisteredUsers();
     const query = (credentials.email || credentials.emailOrPhone || '').trim().toLowerCase();
@@ -320,59 +254,30 @@ export class AuthService {
       return of({
         success: false,
         message: 'Invalid email/phone or password. Please verify your credentials and try again.',
-      }).pipe(delay(300));
+      }).pipe(delay(250));
     }
 
     user.lastLoginAt = new Date().toISOString();
     this.storage.setItem(STORAGE_KEY_USERS, users);
 
-    const sessionExpiresIn = credentials.rememberMe
-      ? 30 * 24 * 60 * 60 * 1000
-      : 24 * 60 * 60 * 1000;
-
     const token = `jwt_suvarna_token_${Date.now()}`;
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(STORAGE_KEY_TOKEN, token);
-    }
-
-    const session: AuthSession = {
-      user,
-      token,
-      createdAt: new Date().toISOString(),
-      expiresAt: Date.now() + sessionExpiresIn,
-      rememberMe: !!credentials.rememberMe,
-    };
-    this.storage.setItem(STORAGE_KEY_SESSION, session);
-
     const identifier = credentials.email || credentials.emailOrPhone || '';
-    if (credentials.rememberMe && identifier) {
-      this.storage.setItem(STORAGE_KEY_REMEMBERED, identifier);
-    } else {
-      this.storage.removeItem(STORAGE_KEY_REMEMBERED);
-    }
-
-    this.currentUser.set(user);
+    this.persistSession(user, token, !!credentials.rememberMe, identifier);
 
     return of({
       success: true,
       message: `Welcome back, ${user.name}!`,
       user,
-      token: session.token,
-    }).pipe(delay(300));
+      token,
+    }).pipe(delay(250));
   }
 
-  /**
-   * Log out active user and clear token + session from localStorage
-   */
   public logout(): void {
     this.clearStorageSession();
     this.currentUser.set(null);
     this.router.navigate(['/login'], { replaceUrl: true });
   }
 
-  /**
-   * Update active user profile details in local storage
-   */
   public updateProfile(updates: Partial<User>): Observable<User | null> {
     const current = this.currentUser();
     if (!current) return of(null);
@@ -401,16 +306,10 @@ export class AuthService {
     return of(updatedUser);
   }
 
-  /**
-   * Get remembered identifier if previously selected
-   */
   public getRememberedIdentifier(): string {
     return this.storage.getItem<string>(STORAGE_KEY_REMEMBERED, '') || '';
   }
 
-  /**
-   * Get default demo credentials helper
-   */
   public getDemoCredentials(): { email: string; password: string; name: string } {
     return {
       email: DEFAULT_DEMO_USER.email,

@@ -1,34 +1,36 @@
 <div class="patient-card-container">
-  
-  <!-- Clickable Primary Row Element -->
-  <button class="card-trigger-panel" (click)="toggleExpand()">
-    <div class="avatar-mock-circle">
+  <button
+    type="button"
+    class="card-trigger-panel"
+    (click)="toggleExpand()"
+    [attr.aria-expanded]="expanded()"
+  >
+    <div class="avatar-mock-circle" aria-hidden="true">
       {{ patient().name.substring(0, 2).toUpperCase() }}
     </div>
-    
+
     <div class="meta-profile-summary">
       <p class="patient-name">{{ patient().name }}</p>
-      <p class="patient-details">{{ patient().age || '+91 ' + patient().phone }}</p>
+      <p class="patient-details tabular-nums">
+        {{ patient().age ? patient().age + ' · ' : '' }}+91 {{ patient().phone }}
+      </p>
     </div>
 
-    <!-- Attendance Status Badge / Pill -->
     <div class="attendance-pill" [class.visited]="isVisitedForNextPushya()">
-      <ion-icon [name]="isVisitedForNextPushya() ? 'checkmark-circle' : 'time-outline'"></ion-icon>
+      <ion-icon aria-hidden="true" [name]="isVisitedForNextPushya() ? 'checkmark-circle' : 'time-outline'"></ion-icon>
       <span>{{ isVisitedForNextPushya() ? 'Visited' : 'Pending' }}</span>
     </div>
 
-    <ion-icon 
-      class="chevron-arrow" 
-      [class.rotated]="expanded()" 
-      name="chevron-forward-outline">
-    </ion-icon>
+    <ion-icon
+      aria-hidden="true"
+      class="chevron-arrow"
+      [class.rotated]="expanded()"
+      name="chevron-forward-outline"
+    ></ion-icon>
   </button>
 
-  <!-- Expanded Information Drawer Element -->
   @if (expanded()) {
     <div class="drawer-expanded-content">
-      
-      <!-- Patient Action Toolbar: Edit & Delete -->
       <div class="card-action-bar">
         <button
           type="button"
@@ -36,8 +38,8 @@
           (click)="onEdit($event)"
           title="Edit patient details"
         >
-          <ion-icon name="create-outline"></ion-icon>
-          <span>Edit Details</span>
+          <ion-icon aria-hidden="true" name="create-outline"></ion-icon>
+          <span>Edit</span>
         </button>
 
         <button
@@ -47,16 +49,15 @@
           [disabled]="isDeleting()"
           title="Delete patient record"
         >
-          <ion-icon name="trash-outline"></ion-icon>
+          <ion-icon aria-hidden="true" name="trash-outline"></ion-icon>
           <span>{{ isDeleting() ? 'Deleting...' : 'Delete' }}</span>
         </button>
       </div>
 
-      <!-- Metadata Grid Blocks -->
       <div class="info-details-grid">
         <div class="grid-cell">
           <label>Date of Birth</label>
-          <p>{{ formatDate(patient().birthDate) || '—' }}</p>
+          <p class="tabular-nums">{{ formatDate(patient().birthDate) || '—' }}</p>
         </div>
         <div class="grid-cell">
           <label>Current Age</label>
@@ -64,31 +65,33 @@
         </div>
         <div class="grid-cell">
           <label>Phone</label>
-          <p>+91 {{ patient().phone }}</p>
+          <p class="tabular-nums">+91 {{ patient().phone }}</p>
         </div>
         <div class="grid-cell">
           <label>Registered</label>
-          <p>{{ formatDate(patient().registrationDate) }}</p>
+          <p class="tabular-nums">{{ formatDate(patient().registrationDate) }}</p>
         </div>
       </div>
 
-      <!-- Historical Attendance Log Timeline Layer -->
       <div class="history-log-timeline">
         <p class="timeline-title">Pushyamrut Attendance History</p>
-        
+
         @for (sessionDate of allSessionDates(); track sessionDate) {
           @let isPastDate = isPast(sessionDate);
           @let isVisited = isSessionVisited(sessionDate);
           @let visitTime = getSessionVisitTime(sessionDate);
-          
+
           <div class="history-nested-row-item">
             <div class="history-item-header" [class.is-visited]="isVisited" [class.is-past]="isPastDate && !isVisited">
               <div class="time-label-stack">
-                <ion-icon [name]="isVisited ? 'checkmark-circle' : (isPastDate ? 'time-outline' : 'flash-outline')"></ion-icon>
-                <span class="date-text">{{ formatDate(sessionDate) }}</span>
+                <ion-icon
+                  aria-hidden="true"
+                  [name]="isVisited ? 'checkmark-circle' : (isPastDate ? 'time-outline' : 'calendar-outline')"
+                ></ion-icon>
+                <span class="date-text tabular-nums">{{ formatDate(sessionDate) }}</span>
               </div>
               <span class="status-marker" [class.visited]="isVisited">
-                {{ isVisited ? 'Visited ✓' : (isPastDate ? 'Past' : 'Upcoming') }}
+                {{ isVisited ? 'Visited' : (isPastDate ? 'Past' : 'Upcoming') }}
               </span>
             </div>
 
@@ -104,15 +107,15 @@
                 class="visit-toggle-btn"
                 [class.visited]="isVisited"
                 (click)="toggleVisit(sessionDate, $event)"
-                title="Click to toggle visit status">
-                <ion-icon [name]="isVisited ? 'checkmark-circle-outline' : 'medkit-outline'"></ion-icon>
-                <span>{{ isVisited ? 'Visited ✓' : 'Mark Visited' }}</span>
+                title="Toggle visit status"
+              >
+                <ion-icon aria-hidden="true" [name]="isVisited ? 'checkmark-circle-outline' : 'medkit-outline'"></ion-icon>
+                <span>{{ isVisited ? 'Visited' : 'Mark Visited' }}</span>
               </button>
             </div>
           </div>
         }
       </div>
-
     </div>
   }
 </div>

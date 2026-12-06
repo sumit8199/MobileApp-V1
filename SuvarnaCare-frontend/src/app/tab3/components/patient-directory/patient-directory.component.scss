@@ -1,130 +1,151 @@
-$green-brand: #1a4329;
-$green-light: #e8f5e9;
-$gold-brand: #d4af37;
-$border-color: rgba(26, 67, 41, 0.08);
-$text-gray: #9ca3af;
-
 .directory-container {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px 16px;
+  padding: 20px 16px 28px;
+  max-width: 920px;
+  margin: 0 auto;
 
   .directory-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
 
     .title-stack {
       .section-title {
-        font-family: 'Playfair Display', serif;
-        font-size: 16px;
+        font-family: var(--font-heading);
+        font-size: 20px;
         font-weight: 700;
         margin: 0;
-        color: $green-brand;
+        color: var(--text-primary);
       }
+
       .subtitle {
-        font-size: 11px;
-        margin-top: 2px;
-        color: $text-gray;
+        font-size: 12.5px;
+        margin: 3px 0 0;
+        color: var(--text-muted);
       }
     }
 
     .add-action-btn {
+      min-height: 44px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
       font-weight: 600;
       border: none;
-      background: linear-gradient(135deg, #1a4329 0%, #2d6a4f 100%);
+      background: var(--brand-green);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(26, 67, 41, 0.22);
       cursor: pointer;
-      transition: all 0.2s ease;
       white-space: nowrap;
+      transition: background-color 0.18s ease;
 
       ion-icon {
-        font-size: 16px;
+        font-size: 17px;
       }
 
       &:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 6px 16px rgba(26, 67, 41, 0.32);
-      }
-      
-      &:active {
-        transform: scale(0.96);
-        opacity: 0.9;
+        background: var(--brand-green-light);
       }
     }
   }
 
-
   .search-bar-frame {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    background-color: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 12px;
+    gap: 10px;
+    padding: 0 14px;
+    min-height: 46px;
+    background-color: var(--input-bg);
+    border: 1.5px solid var(--input-border);
+    border-radius: var(--radius-md);
 
-    .search-icon { font-size: 16px; color: $text-gray; }
+    &:focus-within {
+      border-color: var(--brand-green);
+    }
+
+    .search-icon {
+      font-size: 17px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
     .search-input {
       flex: 1;
       background: transparent;
       border: none;
       outline: none;
-      font-size: 14px;
-      color: var(--text-primary);
-      &::placeholder { color: #9ca3af; }
+      font-size: 16px;
+      color: var(--input-text);
+
+      &::placeholder {
+        color: var(--text-muted);
+        font-size: 14px;
+      }
     }
+
     .clear-search-btn {
+      min-width: 36px;
+      min-height: 36px;
       background: transparent;
       border: none;
-      font-size: 15px;
-      color: $text-gray;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--text-muted);
       cursor: pointer;
     }
   }
 
   .empty-state-card {
-    padding: 56px 0;
+    padding: 48px 16px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    
-    ion-icon { font-size: 36px; color: #94a3b8; }
-    p { font-size: 14px; color: $text-gray; margin: 0; }
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+
+    ion-icon {
+      font-size: 34px;
+      color: var(--text-muted);
+    }
+
+    p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0;
+    }
   }
 
   .cards-stack-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
-  /* Pagination Footer */
   .pagination-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 14px 16px;
+    padding: 12px 16px;
     background: var(--card-bg);
     border: 1px solid var(--card-border);
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 4px;
 
     .pagination-info {
       font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
     }
 
     .pagination-controls {
@@ -133,25 +154,19 @@ $text-gray: #9ca3af;
       gap: 6px;
 
       .page-nav-btn {
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
-        color: #334155;
+        min-width: 36px;
+        min-height: 36px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--card-border-strong);
+        background: var(--card-bg);
+        color: var(--text-primary);
         display: flex;
         justify-content: center;
         align-items: center;
         cursor: pointer;
-        transition: all 0.2s ease;
 
         ion-icon {
           font-size: 15px;
-        }
-
-        &:hover:not(:disabled) {
-          background: #f1f5f9;
-          border-color: #cbd5e1;
         }
 
         &:disabled {
@@ -166,285 +181,21 @@ $text-gray: #9ca3af;
         gap: 4px;
 
         .page-number-btn {
-          min-width: 30px;
-          height: 30px;
+          min-width: 34px;
+          min-height: 34px;
           padding: 0 8px;
-          border-radius: 8px;
+          border-radius: var(--radius-sm);
           border: 1px solid transparent;
           background: transparent;
           color: var(--text-secondary);
           font-size: 13px;
           font-weight: 600;
+          font-variant-numeric: tabular-nums;
           cursor: pointer;
-          transition: all 0.2s ease;
-
-          &:hover {
-            background: rgba(255, 255, 255, 0.08);
-          }
 
           &.active {
-            background: $green-brand;
+            background: var(--brand-green);
             color: #ffffff;
-            box-shadow: 0 2px 6px rgba(26, 67, 41, 0.2);
-          }
-        }
-      }
-    }
-  }
-}
-
-// ── Patient Subcard Internal SCSS Styles ───────────────────
-.patient-card-container {
-  background-color: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  overflow: hidden;
-
-  .card-trigger-panel {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    background: transparent;
-    border: none;
-    text-align: left;
-    cursor: pointer;
-
-    .avatar-mock-circle {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background-color: var(--brand-green-bg);
-      color: var(--brand-green);
-      font-weight: 700;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .meta-profile-summary {
-      flex: 1;
-      min-width: 0;
-      .patient-name {
-        font-size: 14px;
-        font-weight: 700;
-        margin: 0;
-        color: var(--text-primary);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .patient-details {
-        font-size: 11px;
-        color: var(--text-muted);
-        margin: 0;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-    }
-
-    .status-badge-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-right: 6px;
-
-      .mini-indicator {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background-color: #e5e7eb;
-        
-        &.active { background-color: #25d366; }
-      }
-    }
-
-    .chevron-arrow {
-      font-size: 16px;
-      color: $text-gray;
-      transition: transform 0.2s ease;
-
-      &.rotated { transform: rotate(90deg); }
-    }
-  }
-
-  .drawer-expanded-content {
-    border-top: 1px solid var(--card-border);
-    
-    .info-details-grid {
-      padding: 12px 16px 8px 16px;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px 16px;
-
-      .grid-cell {
-        label {
-          font-size: 10px;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.025em;
-          color: var(--text-muted);
-        }
-        p {
-          font-size: 12px;
-          font-weight: 600;
-          margin: 2px 0 0 0;
-          color: var(--brand-green-text);
-        }
-      }
-    }
-
-    .history-log-timeline {
-      padding: 0 16px 16px 16px;
-      margin-top: 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-
-      .timeline-title {
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        margin-bottom: 4px;
-        color: var(--text-muted);
-      }
-
-      .history-nested-row-item {
-        border: 1px solid var(--card-border);
-        border-radius: 12px;
-        overflow: hidden;
-
-        .history-item-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 6px 12px;
-          background-color: rgba($gold-brand, 0.07);
-
-          &.is-past {
-            background-color: var(--brand-green-bg);
-            .time-label-stack ion-icon, .time-label-stack .date-text { color: var(--brand-green); }
-            .status-marker { color: var(--text-muted); }
-          }
-
-          .time-label-stack {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            ion-icon { font-size: 10px; color: $gold-brand; }
-            .date-text { font-size: 10px; font-weight: 700; color: #9a7a00; }
-          }
-          .status-marker { font-size: 9px; font-weight: 600; text-transform: uppercase; color: #9a7a00; }
-        }
-
-        .history-item-body {
-          display: flex;
-          padding: 8px 12px;
-          background-color: var(--card-bg-elevated);
-
-          .stage-divider { width: 1px; background-color: var(--card-border); align-self: stretch; margin: 0 16px; }
-          .stage-metric {
-            flex: 1;
-            .stage-label { font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin: 0; }
-            .stage-status {
-              font-size: 10px;
-              color: var(--text-secondary);
-              margin: 4px 0 0 0;
-              &.status-read { color: #25d366; }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-:host-context(.ion-palette-dark) {
-  .directory-container {
-
-    .directory-header .title-stack .section-title {
-      color: #dfb956;
-    }
-
-    .directory-header .add-action-btn {
-      background: #dfb956;
-      color: #101612;
-    }
-
-    .search-bar-frame {
-      background-color: #18221b;
-      border-color: rgba(255, 255, 255, 0.08);
-
-      .search-input {
-        color: #f3f4f6;
-      }
-    }
-
-    .pagination-footer {
-      background: #141c16;
-      border-color: rgba(255, 255, 255, 0.08);
-
-      .pagination-controls {
-        .page-nav-btn {
-          background: #1e2920;
-          border-color: rgba(255, 255, 255, 0.1);
-          color: #cbd5e1;
-        }
-
-        .page-number-btn.active {
-          background: #dfb956;
-          color: #101612;
-        }
-      }
-    }
-  }
-
-  .patient-card-container {
-    background-color: #18221b;
-    border-color: rgba(255, 255, 255, 0.08);
-
-    .card-trigger-panel {
-      .avatar-mock-circle {
-        background-color: rgba(45, 106, 79, 0.35);
-        color: #34d399;
-      }
-      .meta-profile-summary .patient-name {
-        color: #f3f4f6;
-      }
-    }
-
-    .drawer-expanded-content {
-      border-top-color: rgba(255, 255, 255, 0.08);
-
-      .info-details-grid .grid-cell p {
-        color: #6ee7b7;
-      }
-
-      .history-log-timeline .history-nested-row-item {
-        border-color: rgba(255, 255, 255, 0.08);
-
-        .history-item-header {
-          background-color: rgba(223, 185, 86, 0.12);
-          .time-label-stack .date-text, .status-marker {
-            color: #dfb956;
-          }
-
-          &.is-past {
-            background-color: rgba(45, 106, 79, 0.25);
-            .time-label-stack ion-icon, .time-label-stack .date-text {
-              color: #34d399;
-            }
-          }
-        }
-
-        .history-item-body {
-          background-color: #141c16;
-          .stage-divider {
-            background-color: rgba(255, 255, 255, 0.08);
           }
         }
       }

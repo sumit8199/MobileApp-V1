@@ -24,7 +24,6 @@ import {
   callOutline,
   businessOutline,
   schoolOutline,
-  medkitOutline,
   ribbonOutline,
   lockClosedOutline,
   eyeOutline,
@@ -33,29 +32,23 @@ import {
   alertCircleOutline,
   arrowForwardOutline,
   arrowBackOutline,
-  sparklesOutline,
-  shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import { AuthService } from '@core/services/auth.service';
 
-/** Custom validator to check that password and confirmPassword match */
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
   const password = control.get('password');
   const confirmPassword = control.get('confirmPassword');
 
   if (!password || !confirmPassword) return null;
-
-  if (confirmPassword.errors && !confirmPassword.errors['passwordMismatch']) {
-    return null;
-  }
+  if (confirmPassword.errors && !confirmPassword.errors['passwordMismatch']) return null;
 
   if (password.value !== confirmPassword.value) {
     confirmPassword.setErrors({ passwordMismatch: true });
     return { passwordMismatch: true };
-  } else {
-    confirmPassword.setErrors(null);
-    return null;
   }
+
+  confirmPassword.setErrors(null);
+  return null;
 }
 
 @Component({
@@ -84,7 +77,7 @@ export class RegisterPage implements OnInit {
   public showConfirmPassword = signal<boolean>(false);
   public isSubmitting = signal<boolean>(false);
   public errorMessage = signal<string>('');
-  public currentStep = signal<number>(1); // 1 = Clinic & Profile, 2 = Security & Credentials
+  public currentStep = signal<number>(1);
 
   constructor() {
     addIcons({
@@ -94,7 +87,6 @@ export class RegisterPage implements OnInit {
       callOutline,
       businessOutline,
       schoolOutline,
-      medkitOutline,
       ribbonOutline,
       lockClosedOutline,
       eyeOutline,
@@ -103,8 +95,6 @@ export class RegisterPage implements OnInit {
       alertCircleOutline,
       arrowForwardOutline,
       arrowBackOutline,
-      sparklesOutline,
-      shieldCheckmarkOutline,
     });
   }
 
@@ -139,7 +129,8 @@ export class RegisterPage implements OnInit {
 
   public passwordStrength = computed(() => {
     const pwd = this.passwordControl?.value || '';
-    if (!pwd) return { score: 0, text: 'Empty', class: '' };
+    if (!pwd) return { score: 0, text: '', class: '' };
+
     let score = 0;
     if (pwd.length >= 6) score += 1;
     if (pwd.length >= 8) score += 1;
@@ -147,15 +138,10 @@ export class RegisterPage implements OnInit {
     if (/[0-9]/.test(pwd) || /[^A-Za-z0-9]/.test(pwd)) score += 1;
 
     switch (score) {
-      case 1:
-        return { score: 25, text: 'Weak', class: 'weak' };
-      case 2:
-        return { score: 50, text: 'Fair', class: 'fair' };
-      case 3:
-        return { score: 75, text: 'Good', class: 'good' };
-      case 4:
-      default:
-        return { score: 100, text: 'Strong', class: 'strong' };
+      case 1: return { score: 25, text: 'Weak', class: 'weak' };
+      case 2: return { score: 50, text: 'Fair', class: 'fair' };
+      case 3: return { score: 75, text: 'Good', class: 'good' };
+      default: return { score: 100, text: 'Strong', class: 'strong' };
     }
   });
 
@@ -168,22 +154,20 @@ export class RegisterPage implements OnInit {
   }
 
   goToNextStep(): void {
-    // Validate Step 1 controls
     const step1Fields = ['name', 'email', 'phone', 'clinicName', 'qualification', 'specialization', 'registrationNo'];
     let step1Valid = true;
+
     for (const field of step1Fields) {
       const ctrl = this.registerForm.get(field);
       ctrl?.markAsTouched();
-      if (ctrl?.invalid) {
-        step1Valid = false;
-      }
+      if (ctrl?.invalid) step1Valid = false;
     }
 
     if (step1Valid) {
       this.errorMessage.set('');
       this.currentStep.set(2);
     } else {
-      this.errorMessage.set('Please fill in all required clinic and doctor details accurately.');
+      this.errorMessage.set('Please complete all required clinic and doctor fields.');
     }
   }
 
@@ -197,7 +181,7 @@ export class RegisterPage implements OnInit {
       name: 'Dr. Rajesh Deshmukh',
       email: 'rajesh.deshmukh@ayurveda.org',
       phone: '9822012345',
-      clinicName: 'Deshmukh Ayurvedic Chikitsalaya & Panchakarma',
+      clinicName: 'Deshmukh Ayurvedic Chikitsalaya',
       qualification: 'BAMS, MS (Ayurveda)',
       specialization: 'Suvarna Prashan & Pediatric Wellness',
       registrationNo: 'AYUSH/MH/2018/7821',
@@ -211,48 +195,47 @@ export class RegisterPage implements OnInit {
   async onSubmit(): Promise<void> {
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
-      this.errorMessage.set('Please check and correct the errors in the registration form.');
+      this.errorMessage.set('Please review the highlighted fields before submitting.');
       return;
     }
 
     this.isSubmitting.set(true);
     this.errorMessage.set('');
-
     const form = this.registerForm.value;
 
-    this.authService.register({
-      name: form.name,
-      email: form.email,
-      phone: form.phone,
-      clinicName: form.clinicName,
-      qualification: form.qualification,
-      specialization: form.specialization,
-      registrationNo: form.registrationNo,
-      password: form.password,
-    }).subscribe({
-      next: async (res) => {
-        this.isSubmitting.set(false);
-        if (res.success) {
-          const doctorName = res.user?.name || form.name || res.user?.email || 'Doctor';
-          const toast = await this.toastCtrl.create({
-            message: `Account created for ${doctorName}! Saved in Local Storage.`,
-            duration: 3000,
-            color: 'success',
-            position: 'top',
-            icon: 'checkmark-circle-outline',
-          });
-          await toast.present();
-
-          this.router.navigate(['/tabs/tab1'], { replaceUrl: true });
-        } else {
-          this.errorMessage.set(res.message || 'Registration failed. Please try again.');
-        }
-      },
-      error: (err) => {
-        this.isSubmitting.set(false);
-        this.errorMessage.set('An unexpected error occurred during registration.');
-        console.error('Registration error', err);
-      },
-    });
+    this.authService
+      .register({
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        clinicName: form.clinicName,
+        qualification: form.qualification,
+        specialization: form.specialization,
+        registrationNo: form.registrationNo,
+        password: form.password,
+      })
+      .subscribe({
+        next: async (res) => {
+          this.isSubmitting.set(false);
+          if (res.success) {
+            const doctorName = res.user?.name || form.name || res.user?.email || 'Doctor';
+            const toast = await this.toastCtrl.create({
+              message: `Clinic account created for ${doctorName}.`,
+              duration: 2500,
+              color: 'success',
+              position: 'top',
+              icon: 'checkmark-circle-outline',
+            });
+            await toast.present();
+            this.router.navigate(['/tabs/tab1'], { replaceUrl: true });
+          } else {
+            this.errorMessage.set(res.message || 'Registration failed. Please try again.');
+          }
+        },
+        error: () => {
+          this.isSubmitting.set(false);
+          this.errorMessage.set('Unable to complete registration. Please try again.');
+        },
+      });
   }
 }

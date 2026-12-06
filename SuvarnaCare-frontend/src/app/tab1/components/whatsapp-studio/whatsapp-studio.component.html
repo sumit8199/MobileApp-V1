@@ -1,0 +1,422 @@
+<section class="studio-card" aria-label="WhatsApp Campaigns and Custom Templates">
+  <div class="studio-header">
+    <div class="studio-title-group">
+      <div class="studio-icon-box" aria-hidden="true">
+        <ion-icon name="logo-whatsapp"></ion-icon>
+      </div>
+      <div>
+        <h3 class="studio-title">WhatsApp Studio &amp; Follow-Ups</h3>
+        <p class="studio-subtitle">
+          +1 day thank-you automation · Custom templates · Broadcast campaigns
+        </p>
+      </div>
+    </div>
+
+    <div class="studio-tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="studio-tab-btn"
+        [class.active]="activeTab() === 'campaigns'"
+        (click)="activeTab.set('campaigns')"
+      >
+        <ion-icon aria-hidden="true" name="megaphone-outline"></ion-icon>
+        <span>Campaigns ({{ campaigns().length }})</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="studio-tab-btn"
+        [class.active]="activeTab() === 'templates'"
+        (click)="activeTab.set('templates')"
+      >
+        <ion-icon aria-hidden="true" name="document-text-outline"></ion-icon>
+        <span>Templates ({{ templates().length }})</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- +1 Day Thank-You Automation Banner -->
+  <div class="thankyou-strip">
+    <div class="thankyou-copy">
+      <div class="thankyou-pill">
+        <ion-icon aria-hidden="true" name="checkmark-circle-outline"></ion-icon>
+        <span>Auto +1 Day Thank-You Active</span>
+      </div>
+      <p>
+        Attended parents automatically receive a <strong>Thanks for Attending</strong> WhatsApp message 1 day after the session
+        @if (attendedSummary().attended > 0) {
+          ({{ attendedSummary().attended }} attended · fires {{ attendedSummary().followUpDate }})
+        }.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="thankyou-btn"
+      [disabled]="isSubmitting()"
+      (click)="triggerThankYouBatch()"
+    >
+      <ion-icon aria-hidden="true" name="send-outline"></ion-icon>
+      <span>Send Thank-You Now</span>
+    </button>
+  </div>
+
+  @if (activeTab() === 'campaigns') {
+    <div class="studio-body">
+      <div class="section-toolbar">
+        <span class="section-heading">Broadcast Campaigns</span>
+        <button type="button" class="primary-action-btn" (click)="openNewCampaignForm()">
+          <ion-icon aria-hidden="true" name="add-outline"></ion-icon>
+          <span>New Campaign</span>
+        </button>
+      </div>
+
+      @if (showCampaignForm()) {
+        <div class="composer-box">
+          <div class="composer-header">
+            <h4>Create WhatsApp Campaign</h4>
+            <button type="button" class="icon-close-btn" (click)="showCampaignForm.set(false)" aria-label="Close campaign composer">
+              <ion-icon aria-hidden="true" name="close-outline"></ion-icon>
+            </button>
+          </div>
+
+          <div class="form-grid">
+            <label class="field-group">
+              <span>Campaign Name</span>
+              <input
+                type="text"
+                placeholder="e.g., Shravana Pushya Reminder"
+                [ngModel]="cmpName()"
+                (ngModelChange)="cmpName.set($event)"
+              />
+            </label>
+
+            <label class="field-group">
+              <span>Load Template</span>
+              <select [ngModel]="cmpTemplateId()" (ngModelChange)="selectCampaignTemplate($event)">
+                @for (tpl of templates(); track tpl.id || tpl.title) {
+                  <option [value]="tpl.id || ''">{{ tpl.title }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="field-group">
+              <span>Target Audience</span>
+              <select [ngModel]="cmpAudience()" (ngModelChange)="cmpAudience.set($event)">
+                <option value="all">All Registered Patients</option>
+                <option value="attended">Attended Pushya Session (Thank-You)</option>
+                <option value="not_attended">Pending / Missed Session</option>
+                <option value="custom">Select Specific Patients</option>
+              </select>
+            </label>
+
+            @if (cmpAudience() === 'attended' || cmpAudience() === 'not_attended') {
+              <label class="field-group">
+                <span>Pushya Session Date</span>
+                <select [ngModel]="cmpPushyaDate()" (ngModelChange)="cmpPushyaDate.set($event)">
+                  @for (p of pushyaDates(); track p.pushyaDate) {
+                    <option [value]="p.pushyaDate">{{ p.pushyaDate }} — {{ p.label || 'Pushya' }}</option>
+                  }
+                </select>
+              </label>
+            }
+
+            <div class="field-group">
+              <span>Dispatch Timing</span>
+              <div class="segmented-inline">
+                <button
+                  type="button"
+                  [class.active]="cmpSendMode() === 'now'"
+                  (click)="cmpSendMode.set('now')"
+                >
+                  Send Now
+                </button>
+                <button
+                  type="button"
+                  [class.active]="cmpSendMode() === 'schedule'"
+                  (click)="cmpSendMode.set('schedule')"
+                >
+                  Schedule Date
+                </button>
+              </div>
+            </div>
+
+            @if (cmpSendMode() === 'schedule') {
+              <label class="field-group">
+                <span>Scheduled Dispatch Date</span>
+                <input
+                  type="date"
+                  [ngModel]="cmpScheduledDate()"
+                  (ngModelChange)="cmpScheduledDate.set($event)"
+                />
+              </label>
+            }
+          </div>
+
+          @if (cmpAudience() === 'custom') {
+            <div class="patient-picker">
+              <span class="picker-label">Select Recipients ({{ cmpSelectedPatientIds().length }} selected)</span>
+              <div class="patient-chip-list">
+                @for (pt of patients(); track pt.id) {
+                  <button
+                    type="button"
+                    class="patient-pick-chip"
+                    [class.selected]="cmpSelectedPatientIds().includes(pt.id)"
+                    (click)="toggleCampaignPatient(pt.id)"
+                  >
+                    {{ pt.name }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="field-group full-width">
+            <span>Message Content</span>
+            <div class="token-bar">
+              @for (token of placeholders; track token) {
+                <button type="button" class="token-chip" (click)="insertPlaceholder(token, 'campaign')">
+                  + {{ token }}
+                </button>
+              }
+            </div>
+            <textarea
+              rows="5"
+              [ngModel]="cmpMessage()"
+              (ngModelChange)="cmpMessage.set($event)"
+              placeholder="Write your personalized WhatsApp message..."
+            ></textarea>
+          </div>
+
+          <div class="composer-actions">
+            <button
+              type="button"
+              class="secondary-action-btn"
+              (click)="previewTemplateContent(cmpMessage())"
+            >
+              <ion-icon aria-hidden="true" name="eye-outline"></ion-icon>
+              <span>Preview</span>
+            </button>
+            <button
+              type="button"
+              class="primary-action-btn"
+              [disabled]="isSubmitting()"
+              (click)="createAndLaunchCampaign()"
+            >
+              <ion-icon aria-hidden="true" name="send-outline"></ion-icon>
+              <span>{{ cmpSendMode() === 'now' ? 'Create & Send Campaign' : 'Schedule Campaign' }}</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (campaigns().length === 0) {
+        <div class="empty-box">
+          <p>No custom campaigns created yet. Click <strong>New Campaign</strong> to broadcast reminders or thank-you updates.</p>
+        </div>
+      } @else {
+        <div class="items-stack">
+          @for (cmp of campaigns(); track cmp.id) {
+            <div class="item-row">
+              <div class="item-main">
+                <div class="item-title-line">
+                  <strong>{{ cmp.name }}</strong>
+                  <span class="status-badge" [class]="cmp.status">{{ cmp.status }}</span>
+                </div>
+                <p class="item-meta">
+                  {{ formatAudience(cmp.audienceType) }}
+                  @if (cmp.pushyaDate) { · Session {{ cmp.pushyaDate }} }
+                  @if (cmp.scheduledDate && cmp.status === 'scheduled') { · Fires {{ cmp.scheduledDate }} }
+                  · Sent {{ cmp.sentCount }}/{{ cmp.targetCount }}
+                </p>
+              </div>
+              <div class="item-actions">
+                <button
+                  type="button"
+                  class="mini-btn send"
+                  [disabled]="isSubmitting()"
+                  (click)="launchCampaign(cmp)"
+                  title="Send campaign now"
+                >
+                  <ion-icon aria-hidden="true" name="send-outline"></ion-icon>
+                  <span>{{ cmp.status === 'completed' ? 'Resend' : 'Send' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="mini-btn danger"
+                  (click)="deleteCampaign(cmp)"
+                  aria-label="Delete campaign"
+                >
+                  <ion-icon aria-hidden="true" name="trash-outline"></ion-icon>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="studio-body">
+      <div class="section-toolbar">
+        <span class="section-heading">Doctor &amp; System Templates</span>
+        <button type="button" class="primary-action-btn" (click)="openNewTemplateForm()">
+          <ion-icon aria-hidden="true" name="add-outline"></ion-icon>
+          <span>Create Template</span>
+        </button>
+      </div>
+
+      @if (showTemplateForm()) {
+        <div class="composer-box">
+          <div class="composer-header">
+            <h4>{{ editingTemplateId() ? 'Edit Custom Template' : 'New Custom Template' }}</h4>
+            <button type="button" class="icon-close-btn" (click)="showTemplateForm.set(false)" aria-label="Close template editor">
+              <ion-icon aria-hidden="true" name="close-outline"></ion-icon>
+            </button>
+          </div>
+
+          <div class="form-grid">
+            <label class="field-group">
+              <span>Template Name</span>
+              <input
+                type="text"
+                placeholder="e.g., Warm Marathi Pushya Reminder"
+                [ngModel]="tplName()"
+                (ngModelChange)="tplName.set($event)"
+              />
+            </label>
+
+            <label class="field-group">
+              <span>Category</span>
+              <select [ngModel]="tplCategory()" (ngModelChange)="tplCategory.set($event)">
+                <option value="reminder">Pushya Reminder (1 Day Before)</option>
+                <option value="thank_you">Thanks for Attending (1 Day After)</option>
+                <option value="campaign">Campaign Broadcast</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="checkbox-line">
+            <input
+              type="checkbox"
+              [ngModel]="tplIsDefault()"
+              (ngModelChange)="tplIsDefault.set($event)"
+            />
+            <span>Use automatically as default for {{ tplCategory() === 'thank_you' ? '+1 Day Thank-You' : tplCategory() === 'reminder' ? 'Daily Pushya Reminders' : 'Campaigns' }}</span>
+          </label>
+
+          <div class="field-group full-width">
+            <span>Template Body</span>
+            <div class="token-bar">
+              @for (token of placeholders; track token) {
+                <button type="button" class="token-chip" (click)="insertPlaceholder(token, 'template')">
+                  + {{ token }}
+                </button>
+              }
+            </div>
+            <textarea
+              rows="5"
+              [ngModel]="tplContent()"
+              (ngModelChange)="tplContent.set($event)"
+              placeholder="Write WhatsApp message with dynamic placeholders..."
+            ></textarea>
+          </div>
+
+          <div class="composer-actions">
+            <button
+              type="button"
+              class="secondary-action-btn"
+              (click)="previewTemplateContent(tplContent())"
+            >
+              <ion-icon aria-hidden="true" name="eye-outline"></ion-icon>
+              <span>Preview</span>
+            </button>
+            <button
+              type="button"
+              class="primary-action-btn"
+              [disabled]="isSubmitting()"
+              (click)="saveTemplate()"
+            >
+              <ion-icon aria-hidden="true" name="checkmark-circle-outline"></ion-icon>
+              <span>{{ editingTemplateId() ? 'Update Template' : 'Save Template' }}</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="items-stack">
+        @for (tpl of templates(); track tpl.id || tpl.title) {
+          <div class="item-row">
+            <div class="item-main">
+              <div class="item-title-line">
+                <strong>{{ tpl.title }}</strong>
+                <span class="tag-pill" [class.custom]="tpl.isCustom">
+                  {{ tpl.isCustom ? 'Custom' : 'Built-In' }}
+                </span>
+                @if (tpl.isDefault && tpl.isCustom) {
+                  <span class="tag-pill default">Default</span>
+                }
+              </div>
+              <p class="item-meta">{{ tpl.timingDescription }}</p>
+            </div>
+
+            <div class="item-actions">
+              <button
+                type="button"
+                class="mini-btn"
+                (click)="previewTemplateContent(tpl.template)"
+                title="Preview rendered message"
+              >
+                <ion-icon aria-hidden="true" name="eye-outline"></ion-icon>
+              </button>
+              <button
+                type="button"
+                class="mini-btn"
+                (click)="editTemplate(tpl)"
+                [title]="tpl.isCustom ? 'Edit template' : 'Customize copy'"
+              >
+                <ion-icon aria-hidden="true" name="pencil-outline"></ion-icon>
+              </button>
+              @if (tpl.isCustom) {
+                <button
+                  type="button"
+                  class="mini-btn danger"
+                  (click)="deleteTemplate(tpl)"
+                  title="Delete custom template"
+                >
+                  <ion-icon aria-hidden="true" name="trash-outline"></ion-icon>
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (previewText()) {
+    <div class="preview-drawer">
+      <div class="preview-header">
+        <span>Sample WhatsApp Preview (Reyansh Sharma)</span>
+        <button type="button" class="icon-close-btn" (click)="previewText.set(null)" aria-label="Close preview">
+          <ion-icon aria-hidden="true" name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <pre class="preview-body">{{ previewText() }}</pre>
+    </div>
+  }
+
+  @if (lastDispatchLinks().length > 0) {
+    <div class="dispatch-links-bar">
+      <span class="dispatch-links-label">Quick WhatsApp Launch Links:</span>
+      <div class="dispatch-links-row">
+        @for (link of lastDispatchLinks(); track link.patientName) {
+          <a class="wa-link-pill" [href]="link.whatsAppUrl" target="_blank" rel="noopener">
+            <ion-icon aria-hidden="true" name="logo-whatsapp"></ion-icon>
+            <span>{{ link.patientName }}</span>
+          </a>
+        }
+      </div>
+    </div>
+  }
+</section>

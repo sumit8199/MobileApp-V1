@@ -1,8 +1,5 @@
-import { Component, OnInit, inject, computed, signal } from '@angular/core';
+import { Component, OnInit, inject, computed } from '@angular/core';
 import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
   IonChip,
   IonLabel,
@@ -37,7 +34,6 @@ export class Tab2Page implements OnInit, ViewWillEnter {
   public isSelectedPushya = false;
   public isSelectedPast = false;
 
-  // Reactive state signals from services
   public patients = this.patientApiService.patients;
   public pushyaDatesList = this.reminderApiService.pushyaDates;
 
@@ -49,11 +45,9 @@ export class Tab2Page implements OnInit, ViewWillEnter {
     this.pushyaDatesList().map((p) => ({
       date: p.pushyaDate,
       textColor: '#ffffff',
-      backgroundColor: '#da5296',
+      backgroundColor: '#b58927',
     }))
   );
-
-  constructor() { }
 
   ngOnInit(): void {
     this.refreshData();
@@ -67,7 +61,7 @@ export class Tab2Page implements OnInit, ViewWillEnter {
     this.patientApiService.loadPatients().subscribe();
     this.reminderApiService.loadPushyaDates().subscribe({
       next: (dates) => {
-        if (!this.selectedDate && dates && dates.length > 0) {
+        if (!this.selectedDate && dates?.length > 0) {
           const todayMs = new Date().setHours(0, 0, 0, 0);
           const next =
             dates.find((d) => new Date(d.pushyaDate).getTime() >= todayMs) ||
@@ -76,8 +70,7 @@ export class Tab2Page implements OnInit, ViewWillEnter {
             this.selectedDate = next.pushyaDate;
             this.datetime = next.pushyaDate;
             this.isSelectedPushya = true;
-            this.isSelectedPast =
-              new Date(next.pushyaDate).getTime() < new Date().getTime();
+            this.isSelectedPast = new Date(next.pushyaDate).getTime() < Date.now();
           }
         }
       },
@@ -86,22 +79,19 @@ export class Tab2Page implements OnInit, ViewWillEnter {
 
   onDateSelected(event: CustomEvent): void {
     const value = event.detail.value;
-
     if (!value) {
       this.selectedDate = null;
       return;
     }
 
-    if (Array.isArray(value)) {
-      this.selectedDate = value[0]?.substring(0, 10) ?? null;
-    } else {
-      this.selectedDate = value.substring(0, 10);
-    }
+    this.selectedDate = Array.isArray(value)
+      ? value[0]?.substring(0, 10) ?? null
+      : value.substring(0, 10);
 
     if (!this.selectedDate) return;
 
     this.isSelectedPushya = this.pushyaDates().includes(this.selectedDate);
-    this.isSelectedPast = new Date(this.selectedDate).getTime() < new Date().getTime();
+    this.isSelectedPast = new Date(this.selectedDate).getTime() < Date.now();
   }
 
   clearSelection(): void {

@@ -1,4 +1,4 @@
-import { Component, computed, input, OnInit, signal, inject, output } from '@angular/core';
+import { Component, computed, input, signal, inject, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Patient } from '@core/interfaces';
 import { addIcons } from 'ionicons';
@@ -7,7 +7,7 @@ import {
   timeOutline,
   checkmarkCircleOutline,
   checkmarkCircle,
-  flashOutline,
+  calendarOutline,
   medkitOutline,
   createOutline,
   trashOutline,
@@ -22,7 +22,7 @@ import { PatientApiService } from '@core/services';
   standalone: true,
   imports: [IonIcon, CommonModule],
 })
-export class PatientCardComponent implements OnInit {
+export class PatientCardComponent {
   private patientApiService = inject(PatientApiService);
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
@@ -30,15 +30,12 @@ export class PatientCardComponent implements OnInit {
   readonly patient = input.required<Patient>();
   readonly nextPushya = input.required<string>();
 
-  // Events emitted to parent
   readonly editPatient = output<Patient>();
   readonly deletePatient = output<string>();
 
-  // Local state managing expand state transitions
   public expanded = signal<boolean>(false);
   public isDeleting = signal<boolean>(false);
 
-  // All session dates from history plus upcoming nextPushya if registered
   readonly allSessionDates = computed(() => {
     const dates = new Set<string>();
     const next = this.nextPushya();
@@ -50,19 +47,11 @@ export class PatientCardComponent implements OnInit {
     return Array.from(dates).sort((a, b) => a.localeCompare(b));
   });
 
-  // Check if patient has visited for next Pushya date
   readonly isVisitedForNextPushya = computed(() => {
     const next = this.nextPushya();
     if (!next) return false;
     const history = this.patient().history?.[next];
     return !!(history?.visited ?? history?.attended);
-  });
-
-  readonly nextVisitTime = computed(() => {
-    const next = this.nextPushya();
-    if (!next) return '';
-    const history = this.patient().history?.[next];
-    return history?.visitedAt || history?.attendedAt || '';
   });
 
   constructor() {
@@ -71,14 +60,12 @@ export class PatientCardComponent implements OnInit {
       timeOutline,
       checkmarkCircleOutline,
       checkmarkCircle,
-      flashOutline,
+      calendarOutline,
       medkitOutline,
       createOutline,
       trashOutline,
     });
   }
-
-  ngOnInit() {}
 
   public toggleExpand(): void {
     this.expanded.update((v) => !v);
@@ -92,8 +79,11 @@ export class PatientCardComponent implements OnInit {
 
   public formatDate(dateStr: string): string {
     if (!dateStr) return '';
-    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
-    return new Date(dateStr).toLocaleDateString('en-US', options);
+    return new Date(dateStr).toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   }
 
   public isSessionVisited(sessionDate: string): boolean {
@@ -123,21 +113,16 @@ export class PatientCardComponent implements OnInit {
     const alert = await this.alertCtrl.create({
       header: 'Delete Patient Record?',
       subHeader: `${p.name} (+91 ${p.phone})`,
-      message: 'Are you sure you want to permanently remove this patient and their complete Pushyamrut attendance history? This action cannot be undone.',
+      message:
+        'This will permanently remove the patient and their Pushyamrut attendance history. This action cannot be undone.',
       cssClass: 'custom-delete-alert',
       buttons: [
-        {
-          text: 'Cancel',
-          role: 'cancel',
-          cssClass: 'alert-btn-cancel',
-        },
+        { text: 'Cancel', role: 'cancel', cssClass: 'alert-btn-cancel' },
         {
           text: 'Delete Patient',
           role: 'destructive',
           cssClass: 'alert-btn-delete',
-          handler: () => {
-            this.executeDelete();
-          },
+          handler: () => this.executeDelete(),
         },
       ],
     });
@@ -151,12 +136,12 @@ export class PatientCardComponent implements OnInit {
     const patientName = this.patient().name;
 
     this.patientApiService.deletePatient(patientId).subscribe({
-      next: async (success) => {
+      next: async () => {
         this.isDeleting.set(false);
         this.deletePatient.emit(patientId);
 
         const toast = await this.toastCtrl.create({
-          message: `Patient ${patientName} deleted successfully.`,
+          message: `Patient ${patientName} deleted.`,
           duration: 2500,
           position: 'top',
           color: 'success',

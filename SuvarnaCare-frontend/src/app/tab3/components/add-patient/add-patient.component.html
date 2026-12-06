@@ -1,85 +1,92 @@
 <div class="form-container">
-
-  <!-- Header Navbar Block -->
   <div class="form-header">
     <div class="header-titles">
       <h2 class="title">{{ isEditMode() ? 'Edit Patient Details' : 'Register New Patient' }}</h2>
-      <p class="subtitle">{{ isEditMode() ? 'Updating record for ' + (patient()?.name || 'patient') : 'Will be
-        auto-enrolled in upcoming sessions' }}</p>
+      <p class="subtitle">
+        {{
+        isEditMode()
+        ? 'Updating record for ' + (patient()?.name || 'patient')
+        : 'Child will be enrolled in upcoming Pushya sessions'
+        }}
+      </p>
     </div>
-    <button (click)="closeForm.emit()" class="close-btn" aria-label="Close dialog">
-      <ion-icon name="close-outline"></ion-icon>
+    <button type="button" (click)="closeForm.emit()" class="close-btn" aria-label="Close form">
+      <ion-icon aria-hidden="true" name="close-outline"></ion-icon>
     </button>
   </div>
 
-  <!-- Main Scrollable Input Layout Body -->
-  <form class="form-body" (ngSubmit)="submitForm()">
-
-    <!-- Full Name Input Group -->
+  <form class="form-body" (ngSubmit)="submitForm()" novalidate>
     <div class="form-field-group">
-      <label class="field-label">Patient's Full Name *</label>
-      <input type="text" placeholder="e.g., Arjun Vikram Sharma" [class.has-error]="formErrors().name"
+      <label class="field-label" for="patient-name">Patient's Full Name *</label>
+      <input id="patient-name" type="text" placeholder="e.g., Arjun Vikram Sharma" [class.has-error]="formErrors().name"
         [ngModel]="form().name" (ngModelChange)="updateField('name', $event)" name="name" class="text-input" />
       @if (formErrors().name) {
-      <div class="error-msg"><ion-icon name="alert-circle-outline"></ion-icon>{{ formErrors().name }}</div>
+      <div class="error-msg" role="alert">
+        <ion-icon aria-hidden="true" name="alert-circle-outline"></ion-icon>
+        <span>{{ formErrors().name }}</span>
+      </div>
       }
     </div>
 
-    <!-- Date of Birth Input Group -->
     <div class="form-field-group">
-      <label class="field-label">Date of Birth (DOB)</label>
-      <input type="date" [max]="todayDate" [class.has-error]="formErrors().birthDate" [ngModel]="form().birthDate"
-        (ngModelChange)="updateField('birthDate', $event)" name="birthDate" class="text-input" />
+      <label class="field-label" for="patient-dob">Date of Birth</label>
+      <input id="patient-dob" type="date" [max]="todayDate" [class.has-error]="formErrors().birthDate"
+        [ngModel]="form().birthDate" (ngModelChange)="updateField('birthDate', $event)" name="birthDate"
+        class="text-input" />
       @if (formErrors().birthDate) {
-      <div class="error-msg"><ion-icon name="alert-circle-outline"></ion-icon>{{ formErrors().birthDate }}</div>
+      <div class="error-msg" role="alert">
+        <ion-icon aria-hidden="true" name="alert-circle-outline"></ion-icon>
+        <span>{{ formErrors().birthDate }}</span>
+      </div>
       }
 
-      <!-- Real-time Calculated Age Live Indicator Badge -->
       @if (calculatedAge()) {
       <div class="age-preview-badge">
-        <ion-icon name="happy-outline"></ion-icon>
+        <ion-icon aria-hidden="true" name="happy-outline"></ion-icon>
         <span>Calculated Age: <strong>{{ calculatedAge() }}</strong></span>
       </div>
       }
     </div>
 
-
-    <!-- Phone Layout Field Group -->
     <div class="form-field-group">
-      <label class="field-label">WhatsApp Number *</label>
+      <label class="field-label" for="patient-phone">WhatsApp Number *</label>
       <div class="tel-input-wrapper">
         <span class="country-prefix">+91</span>
-        <input type="tel" placeholder="10-digit mobile number" [class.has-error]="formErrors().phone"
+        <input id="patient-phone" type="tel" placeholder="10-digit mobile number" [class.has-error]="formErrors().phone"
           [value]="form().phone" (input)="onPhoneInput($event)" maxlength="10" inputmode="numeric" name="phone"
           class="text-input tel-field" />
       </div>
       @if (formErrors().phone) {
-      <div class="error-msg"><ion-icon name="alert-circle-outline"></ion-icon>{{ formErrors().phone }}</div>
+      <div class="error-msg" role="alert">
+        <ion-icon aria-hidden="true" name="alert-circle-outline"></ion-icon>
+        <span>{{ formErrors().phone }}</span>
+      </div>
       }
     </div>
 
-    <!-- Date Selection Group -->
     <div class="form-field-group">
-      <label class="field-label">Registration Date</label>
-      <input type="date" [class.has-error]="formErrors().registrationDate" [ngModel]="form().registrationDate"
-        (ngModelChange)="updateField('registrationDate', $event)" name="registrationDate" class="text-input" />
+      <label class="field-label" for="patient-reg-date">Registration Date</label>
+      <input id="patient-reg-date" type="date" [class.has-error]="formErrors().registrationDate"
+        [ngModel]="form().registrationDate" (ngModelChange)="updateField('registrationDate', $event)"
+        name="registrationDate" class="text-input" />
       @if (formErrors().registrationDate) {
-      <div class="error-msg"><ion-icon name="alert-circle-outline"></ion-icon>{{ formErrors().registrationDate }}</div>
+      <div class="error-msg" role="alert">
+        <ion-icon aria-hidden="true" name="alert-circle-outline"></ion-icon>
+        <span>{{ formErrors().registrationDate }}</span>
+      </div>
       }
     </div>
 
-    <!-- Automation Informational Feature Callout Card (Add mode only) -->
     @if (!isEditMode()) {
     <div class="automation-notice">
-      <ion-icon name="flash" class="notice-icon"></ion-icon>
+      <ion-icon aria-hidden="true" name="notifications-outline" class="notice-icon"></ion-icon>
       <p class="notice-text">
-        Patient will be <span class="highlight">automatically enrolled</span> and receive WhatsApp reminders for all
-        upcoming sessions. Next session: <span class="highlight">{{ formatDate(nextPushya()) }}</span>.
+        Enrolled automatically for Pushya WhatsApp reminders. Next session:
+        <span class="highlight">{{ formatDate(nextPushya()) }}</span>.
       </p>
     </div>
     }
 
-    <!-- Action Buttons -->
     @if (isEditMode()) {
     <div class="form-actions-row">
       <button type="button" class="cancel-action-btn" (click)="closeForm.emit()">
@@ -87,17 +94,15 @@
       </button>
 
       <button type="submit" class="submit-action-btn primary-save-btn" [disabled]="isSubmitting()">
-        <ion-icon name="checkmark-outline"></ion-icon>
-        <span>{{ isSubmitting() ? 'Saving Changes...' : 'Save Changes' }}</span>
+        <ion-icon aria-hidden="true" name="checkmark-outline"></ion-icon>
+        <span>{{ isSubmitting() ? 'Saving...' : 'Save Changes' }}</span>
       </button>
     </div>
     } @else {
     <button type="submit" class="submit-action-btn" [disabled]="isSubmitting()">
-      <ion-icon name="add-outline"></ion-icon>
+      <ion-icon aria-hidden="true" name="add-outline"></ion-icon>
       <span>{{ isSubmitting() ? 'Registering...' : 'Register Patient' }}</span>
     </button>
     }
-
   </form>
-
 </div>

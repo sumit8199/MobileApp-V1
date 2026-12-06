@@ -2,21 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonButton,
   IonHeader,
   IonIcon,
   IonToolbar,
   AlertController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import {
-  leafOutline,
-  notificationsOutline,
-  serverOutline,
-  logOutOutline,
-  personCircleOutline,
-} from 'ionicons/icons';
-import { MenuController } from '@ionic/angular';
+import { leafOutline, logOutOutline } from 'ionicons/icons';
 import { SqlConnectionService, AuthService } from '@core/services';
 
 @Component({
@@ -24,40 +16,22 @@ import { SqlConnectionService, AuthService } from '@core/services';
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
   standalone: true,
-  imports: [
-    CommonModule,
-    IonIcon,
-    IonHeader,
-    IonToolbar,
-    IonButton,
-  ],
+  imports: [CommonModule, IonIcon, IonHeader, IonToolbar],
 })
 export class HeaderComponent implements OnInit {
-  private menuCtrl = inject(MenuController);
   private sqlConnectionService = inject(SqlConnectionService);
   public authService = inject(AuthService);
   private alertCtrl = inject(AlertController);
   private router = inject(Router);
 
-  public dbStatus = this.sqlConnectionService.connectionStatus;
   public currentUser = this.authService.currentUser;
 
   constructor() {
-    addIcons({
-      leafOutline,
-      notificationsOutline,
-      serverOutline,
-      logOutOutline,
-      personCircleOutline,
-    });
+    addIcons({ leafOutline, logOutOutline });
   }
 
   ngOnInit(): void {
     this.sqlConnectionService.checkConnections().subscribe();
-  }
-
-  openMenu(): void {
-    this.menuCtrl.open('main-menu');
   }
 
   navigateToSettings(): void {
@@ -69,16 +43,11 @@ export class HeaderComponent implements OnInit {
       header: 'Sign Out',
       message: 'Do you want to sign out of SuvarnaCare?',
       buttons: [
-        {
-          text: 'Cancel',
-          role: 'cancel',
-        },
+        { text: 'Cancel', role: 'cancel' },
         {
           text: 'Sign Out',
           role: 'destructive',
-          handler: () => {
-            this.authService.logout();
-          },
+          handler: () => this.authService.logout(),
         },
       ],
     });

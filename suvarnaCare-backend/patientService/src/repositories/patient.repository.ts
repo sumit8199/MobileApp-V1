@@ -3,78 +3,30 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 import {
   IPatientEntity,
-  IPatientDbRow,
   IPatientFilterQuery,
-  IPatientSessionRecord,
   IPaginatedResult,
 } from '../interfaces/patient.backend.interface.js';
 import {
   CreatePatientRequestDto,
   UpdatePatientRequestDto,
   AddSessionHistoryRequestDto,
-  calculateAge,
 } from '../dtos/patient.backend.dto.js';
+import { calculateAge } from '../mappers/patient.mapper.js';
 import { getSqlPool, isSqlConnected } from '../database/sql-connection.js';
+import { DEFAULT_PATIENTS } from '../data/seed-patients.js';
+import { logger } from '../utils/logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DB_FILE_PATH = path.join(__dirname, '../../data/patients.db.json');
 
-const DEFAULT_PATIENTS: IPatientEntity[] = [
-  {
-    id: '1',
-    name: 'Arjun Sharma',
-    birthDate: '2024-06-15',
-    phone: '9876543210',
-    registrationDate: '2026-02-15',
-    doctorId: 'usr_demo_001',
-    history: {
-      '2026-06-21': { sessionDate: '2026-06-21', attended: true, attendedAt: '09:15 AM', visited: true, visitedAt: '09:15 AM', doseAdministered: true },
-      '2026-07-18': { sessionDate: '2026-07-18', attended: true, attendedAt: '10:30 AM', visited: true, visitedAt: '10:30 AM', doseAdministered: true },
-    },
-  },
-  {
-    id: '2',
-    name: 'Priya Patel',
-    birthDate: '2025-02-10',
-    phone: '9876543211',
-    registrationDate: '2026-04-10',
-    doctorId: 'usr_demo_001',
-    history: {
-      '2026-06-21': { sessionDate: '2026-06-21', attended: true, attendedAt: '09:45 AM', visited: true, visitedAt: '09:45 AM', doseAdministered: true },
-    },
-  },
-  {
-    id: '3',
-    name: 'Kavya Nair',
-    birthDate: '2023-08-20',
-    phone: '9876543212',
-    registrationDate: '2026-03-20',
-    doctorId: 'usr_demo_001',
-    history: {},
-  },
-  {
-    id: '4',
-    name: 'Rohan Desai',
-    birthDate: '2025-12-05',
-    phone: '9876543213',
-    registrationDate: '2026-05-05',
-    doctorId: 'usr_demo_001',
-    history: {
-      '2026-06-21': { sessionDate: '2026-06-21', attended: true, attendedAt: '11:10 AM', visited: true, visitedAt: '11:10 AM', doseAdministered: true },
-      '2026-07-18': { sessionDate: '2026-07-18', attended: true, attendedAt: '10:05 AM', visited: true, visitedAt: '10:05 AM', doseAdministered: true },
-    },
-  },
-  {
-    id: '5',
-    name: 'Ananya Joshi',
-    birthDate: '2024-02-12',
-    phone: '9876543214',
-    registrationDate: '2026-06-12',
-    doctorId: 'usr_demo_001',
-    history: {},
-  },
-];
+const DEMO_DOCTOR_ID = 'usr_demo_001';
+
+function matchesDoctorScope(patientDoctorId: string | undefined, doctorId?: string): boolean {
+  if (!doctorId) return true;
+  if (patientDoctorId === doctorId) return true;
+  return !patientDoctorId && doctorId === DEMO_DOCTOR_ID;
+}
 
 export class PatientRepository {
   private inMemoryPatients: IPatientEntity[] = [];
@@ -90,14 +42,16 @@ export class PatientRepository {
         const parsed = JSON.parse(raw);
         this.inMemoryPatients = parsed.map((p: any) => ({
           ...p,
-          doctorId: p.doctorId || p.doctor_id || 'usr_demo_001',
+          doctorId: p.doctorId || p.doctor_id || DEMO_DOCTOR_ID,
         }));
       } else {
         this.inMemoryPatients = [...DEFAULT_PATIENTS];
         this.saveToDisk();
       }
-    } catch (err) {
-      console.warn('⚠️ [PatientRepository] Could not read JSON disk file, using defaults');
+    } catch (err: any) {
+      logger.warn('Could not read patient JSON store; falling back to defaults', {
+        error: err?.message,
+      });
       this.inMemoryPatients = [...DEFAULT_PATIENTS];
     }
   }
@@ -110,17 +64,12 @@ export class PatientRepository {
       }
       fs.writeFileSync(DB_FILE_PATH, JSON.stringify(this.inMemoryPatients, null, 2), 'utf-8');
     } catch (err: any) {
-      console.warn('⚠️ [PatientRepository] Disk persistence warning:', err.message);
+      logger.warn('Failed to persist patient JSON store', { error: err?.message });
     }
   }
 
-  /**
-   * Retrieves paginated and filtered patients from MySQL if online, else in-memory store.
-   * Scoped to the specific doctor who created the patient.
-   */
   async findAll(query?: IPatientFilterQuery): Promise<IPaginatedResult<IPatientEntity>> {
-    // Determine pagination options
-    let pageSize = query?.pageSize ?? query?.limit ?? 5;
+    let pageSize = query?.pageSize ?? query?.limit ?? 10;
     let start = 0;
 
     if (query?.start !== undefined) {
@@ -131,7 +80,6 @@ export class PatientRepository {
       start = Math.max(0, (query.page - 1) * pageSize);
     }
 
-    // Check if non-paginated request
     const isExplicitlyPaginated =
       query?.start !== undefined ||
       query?.pageSize !== undefined ||
@@ -140,31 +88,30 @@ export class PatientRepository {
       query?.offset !== undefined;
 
     const pool = getSqlPool();
-
     if (isSqlConnected() && pool) {
       try {
         const whereClauses: string[] = [];
-        const params: any[] = [];
-        const countParams: any[] = [];
+        const params: unknown[] = [];
+        const countParams: unknown[] = [];
 
         if (query?.doctorId) {
-          whereClauses.push(`p.doctor_id = ?`);
+          whereClauses.push('p.doctor_id = ?');
           countParams.push(query.doctorId);
           params.push(query.doctorId);
         }
 
-        if (query?.search && query.search.trim()) {
-          whereClauses.push(`(p.name LIKE ? OR p.phone LIKE ?)`);
+        if (query?.search?.trim()) {
+          whereClauses.push('(p.name LIKE ? OR p.phone LIKE ?)');
           const term = `%${query.search.trim()}%`;
           countParams.push(term, term);
           params.push(term, term);
         }
 
         const whereSql = whereClauses.length > 0 ? ` WHERE ${whereClauses.join(' AND ')}` : '';
-
         const countSql = `SELECT COUNT(DISTINCT p.id) as total FROM Patients p${whereSql}`;
+
         let dataSql = `
-          SELECT 
+          SELECT
             p.id, p.name, p.birth_date, p.phone, p.registration_date, p.doctor_id,
             h.pushya_date, h.stage1_status, h.stage1_at, h.stage2_status, h.stage2_at,
             h.visited, h.visited_at, h.dose_administered, h.notes
@@ -176,126 +123,95 @@ export class PatientRepository {
         `;
 
         if (isExplicitlyPaginated) {
-          dataSql += ` LIMIT ? OFFSET ?`;
+          dataSql += ' LIMIT ? OFFSET ?';
           params.push(pageSize, start);
         }
 
-        dataSql += `) p LEFT JOIN PatientSessionHistory h ON p.id = h.patient_id ORDER BY p.name ASC`;
+        dataSql += ') p LEFT JOIN PatientSessionHistory h ON p.id = h.patient_id ORDER BY p.name ASC';
 
         const [countRows]: any = await pool.query(countSql, countParams);
         const total = countRows?.[0]?.total || 0;
-
         const [rows]: any = await pool.query(dataSql, params);
         const items = this.mapSqlRowsToEntities(rows);
-        const page = Math.floor(start / pageSize) + 1;
-        const totalPages = Math.ceil(total / pageSize) || 1;
 
         return {
           items,
           total,
-          start,
-          pageSize,
-          page,
-          totalPages,
+          start: isExplicitlyPaginated ? start : 0,
+          pageSize: isExplicitlyPaginated ? pageSize : total || 1,
+          page: isExplicitlyPaginated ? Math.floor(start / pageSize) + 1 : 1,
+          totalPages: isExplicitlyPaginated ? Math.ceil(total / pageSize) || 1 : 1,
         };
       } catch (err: any) {
-        console.warn('⚠️ [PatientRepository] MySQL query failed, using in-memory store:', err.message);
+        logger.warn('MySQL findAll failed; falling back to JSON store', { error: err?.message });
       }
     }
 
-    // In-Memory Fallback with Doctor Filtering, Search & Pagination
     let filtered = [...this.inMemoryPatients];
-
     if (query?.doctorId) {
-      filtered = filtered.filter(
-        (p) => p.doctorId === query.doctorId || (!p.doctorId && query.doctorId === 'usr_demo_001')
-      );
+      filtered = filtered.filter((p) => matchesDoctorScope(p.doctorId, query.doctorId));
     }
 
-    if (query?.search && query.search.trim()) {
+    if (query?.search?.trim()) {
       const q = query.search.trim().toLowerCase();
       filtered = filtered.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.phone.includes(q)
+        (p) => p.name.toLowerCase().includes(q) || p.phone.includes(q)
       );
     }
 
     const total = filtered.length;
-    let pagedItems = filtered;
-
-    if (isExplicitlyPaginated) {
-      pagedItems = filtered.slice(start, start + pageSize);
-    } else {
-      pageSize = total || 1;
-    }
-
-    const items = pagedItems.map((p) => ({ ...p, age: calculateAge(p.birthDate) }));
-    const page = Math.floor(start / pageSize) + 1;
-    const totalPages = Math.ceil(total / pageSize) || 1;
+    const pagedItems = isExplicitlyPaginated ? filtered.slice(start, start + pageSize) : filtered;
+    const effectivePageSize = isExplicitlyPaginated ? pageSize : total || 1;
 
     return {
-      items,
+      items: pagedItems.map((p) => ({ ...p, age: calculateAge(p.birthDate) })),
       total,
-      start,
-      pageSize,
-      page,
-      totalPages,
+      start: isExplicitlyPaginated ? start : 0,
+      pageSize: effectivePageSize,
+      page: isExplicitlyPaginated ? Math.floor(start / pageSize) + 1 : 1,
+      totalPages: isExplicitlyPaginated ? Math.ceil(total / pageSize) || 1 : 1,
     };
   }
 
-  /**
-   * Finds single patient by ID from MySQL with optional doctor ownership check.
-   */
   async findById(id: string, doctorId?: string): Promise<IPatientEntity | null> {
     const pool = getSqlPool();
-
     if (isSqlConnected() && pool) {
       try {
-        let sql = `SELECT 
+        let sql = `
+          SELECT
             p.id, p.name, p.birth_date, p.phone, p.registration_date, p.doctor_id,
             h.pushya_date, h.stage1_status, h.stage1_at, h.stage2_status, h.stage2_at,
             h.visited, h.visited_at, h.dose_administered, h.notes
           FROM Patients p
           LEFT JOIN PatientSessionHistory h ON p.id = h.patient_id
-          WHERE p.id = ?`;
-        const params: any[] = [id];
+          WHERE p.id = ?
+        `;
+        const params: unknown[] = [id];
 
         if (doctorId) {
-          sql += ` AND (p.doctor_id = ? OR (p.doctor_id IS NULL AND ? = 'usr_demo_001'))`;
-          params.push(doctorId, doctorId);
+          sql += ' AND (p.doctor_id = ? OR (p.doctor_id IS NULL AND ? = ?))';
+          params.push(doctorId, doctorId, DEMO_DOCTOR_ID);
         }
 
         const [rows]: any = await pool.query(sql, params);
-
         if (rows.length === 0) return null;
-        const entities = this.mapSqlRowsToEntities(rows);
-        return entities[0] || null;
+        return this.mapSqlRowsToEntities(rows)[0] || null;
       } catch (err: any) {
-        console.warn('⚠️ [PatientRepository] MySQL findById error:', err.message);
+        logger.warn('MySQL findById failed; falling back to JSON store', { error: err?.message });
       }
     }
 
-    const found = this.inMemoryPatients.find((p) => {
-      if (p.id !== id) return false;
-      if (doctorId && p.doctorId && p.doctorId !== doctorId && !(doctorId === 'usr_demo_001' && !p.doctorId)) {
-        return false;
-      }
-      return true;
-    });
-
-    if (!found) return null;
-    return { ...found, age: calculateAge(found.birthDate) };
+    const found = this.inMemoryPatients.find(
+      (p) => p.id === id && matchesDoctorScope(p.doctorId, doctorId)
+    );
+    return found ? { ...found, age: calculateAge(found.birthDate) } : null;
   }
 
-  /**
-   * Inserts new patient into store linked to the creating doctor.
-   */
   async create(dto: CreatePatientRequestDto): Promise<IPatientEntity> {
     const id = Date.now().toString();
     const regDate = dto.registrationDate || new Date().toISOString().split('T')[0];
     const birthDate = dto.birthDate || '';
-    const doctorId = dto.doctorId || 'usr_demo_001';
+    const doctorId = dto.doctorId || DEMO_DOCTOR_ID;
 
     const newPatient: IPatientEntity = {
       id,
@@ -317,7 +233,7 @@ export class PatientRepository {
           [id, dto.name, birthDate, dto.phone, regDate, doctorId]
         );
       } catch (err: any) {
-        console.warn('⚠️ [PatientRepository] MySQL patient insert error:', err.message);
+        logger.warn('MySQL patient insert failed; persisting to JSON store', { error: err?.message });
       }
     }
 
@@ -326,22 +242,18 @@ export class PatientRepository {
     return newPatient;
   }
 
-  /**
-   * Updates patient details.
-   */
   async update(id: string, dto: UpdatePatientRequestDto, doctorId?: string): Promise<IPatientEntity | null> {
     const existing = await this.findById(id, doctorId);
     if (!existing) return null;
 
     const pool = getSqlPool();
-
     if (isSqlConnected() && pool) {
       try {
         const fields: string[] = [];
         const values: any[] = [];
 
         if (dto.name) { fields.push('name = ?'); values.push(dto.name); }
-        if (dto.birthDate) { fields.push('birth_date = ?'); values.push(dto.birthDate); }
+        if (dto.birthDate !== undefined) { fields.push('birth_date = ?'); values.push(dto.birthDate); }
         if (dto.phone) { fields.push('phone = ?'); values.push(dto.phone); }
         if (dto.registrationDate) { fields.push('registration_date = ?'); values.push(dto.registrationDate); }
 
@@ -349,23 +261,24 @@ export class PatientRepository {
           values.push(id);
           let updateSql = `UPDATE Patients SET ${fields.join(', ')} WHERE id = ?`;
           if (doctorId) {
-            updateSql += ` AND (doctor_id = ? OR (doctor_id IS NULL AND ? = 'usr_demo_001'))`;
-            values.push(doctorId, doctorId);
+            updateSql += ' AND (doctor_id = ? OR (doctor_id IS NULL AND ? = ?))';
+            values.push(doctorId, doctorId, DEMO_DOCTOR_ID);
           }
           await pool.execute(updateSql, values);
         }
         return this.findById(id, doctorId);
       } catch (err: any) {
-        console.warn('⚠️ [PatientRepository] MySQL update error:', err.message);
+        logger.warn('MySQL update failed; updating JSON store', { error: err?.message });
       }
     }
 
-    const patient = this.inMemoryPatients.find((p) => p.id === id);
+    const patient = this.inMemoryPatients.find(
+      (p) => p.id === id && matchesDoctorScope(p.doctorId, doctorId)
+    );
     if (!patient) return null;
-    if (doctorId && patient.doctorId && patient.doctorId !== doctorId) return null;
 
     if (dto.name) patient.name = dto.name;
-    if (dto.birthDate) {
+    if (dto.birthDate !== undefined) {
       patient.birthDate = dto.birthDate;
       patient.age = calculateAge(dto.birthDate);
     }
@@ -376,36 +289,30 @@ export class PatientRepository {
     return patient;
   }
 
-  /**
-   * Deletes patient and their session history.
-   */
   async delete(id: string, doctorId?: string): Promise<boolean> {
     const existing = await this.findById(id, doctorId);
     if (!existing) return false;
 
     const pool = getSqlPool();
-
     if (isSqlConnected() && pool) {
       try {
-        await pool.execute(`DELETE FROM PatientSessionHistory WHERE patient_id = ?`, [id]);
-        let deleteSql = `DELETE FROM Patients WHERE id = ?`;
+        await pool.execute('DELETE FROM PatientSessionHistory WHERE patient_id = ?', [id]);
+        let deleteSql = 'DELETE FROM Patients WHERE id = ?';
         const params: any[] = [id];
         if (doctorId) {
-          deleteSql += ` AND (doctor_id = ? OR (doctor_id IS NULL AND ? = 'usr_demo_001'))`;
-          params.push(doctorId, doctorId);
+          deleteSql += ' AND (doctor_id = ? OR (doctor_id IS NULL AND ? = ?))';
+          params.push(doctorId, doctorId, DEMO_DOCTOR_ID);
         }
         const [res]: any = await pool.execute(deleteSql, params);
         return res.affectedRows > 0;
       } catch (err: any) {
-        console.warn('⚠️ [PatientRepository] MySQL delete error:', err.message);
+        logger.warn('MySQL delete failed; deleting from JSON store', { error: err?.message });
       }
     }
 
-    const idx = this.inMemoryPatients.findIndex((p) => {
-      if (p.id !== id) return false;
-      if (doctorId && p.doctorId && p.doctorId !== doctorId) return false;
-      return true;
-    });
+    const idx = this.inMemoryPatients.findIndex(
+      (p) => p.id === id && matchesDoctorScope(p.doctorId, doctorId)
+    );
     if (idx === -1) return false;
 
     this.inMemoryPatients.splice(idx, 1);
@@ -413,21 +320,28 @@ export class PatientRepository {
     return true;
   }
 
-  /**
-   * Saves or updates session attendance in patient.history.
-   */
-  async saveHistory(id: string, history: AddSessionHistoryRequestDto, doctorId?: string): Promise<IPatientEntity | null> {
+  async saveHistory(
+    id: string,
+    history: AddSessionHistoryRequestDto,
+    doctorId?: string
+  ): Promise<IPatientEntity | null> {
     const existing = await this.findById(id, doctorId);
     if (!existing) return null;
 
     const sessionDate = history.pushyaDate || history.sessionDate;
-    if (!sessionDate) return this.findById(id, doctorId);
+    if (!sessionDate) return existing;
 
-    const isAttended = history.attended !== undefined
-      ? Boolean(history.attended)
-      : (history.visited !== undefined ? Boolean(history.visited) : true);
+    const isAttended =
+      history.attended !== undefined
+        ? Boolean(history.attended)
+        : history.visited !== undefined
+          ? Boolean(history.visited)
+          : true;
 
-    const attendedTime = history.attendedAt || history.visitedAt || (isAttended ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined);
+    const attendedTime =
+      history.attendedAt ||
+      history.visitedAt ||
+      (isAttended ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined);
 
     const pool = getSqlPool();
     if (isSqlConnected() && pool) {
@@ -447,29 +361,28 @@ export class PatientRepository {
             isAttended ? (attendedTime ?? null) : null,
             isAttended ? 1 : 0,
             history.notes || null,
-          ] as any[]
+          ]
         );
         return this.findById(id, doctorId);
       } catch (err: any) {
-        console.warn('⚠️ [PatientRepository] MySQL saveHistory error:', err.message);
+        logger.warn('MySQL saveHistory failed; updating JSON store', { error: err?.message });
       }
     }
 
-    const patient = this.inMemoryPatients.find((p) => p.id === id);
+    const patient = this.inMemoryPatients.find(
+      (p) => p.id === id && matchesDoctorScope(p.doctorId, doctorId)
+    );
     if (!patient) return null;
-    if (doctorId && patient.doctorId && patient.doctorId !== doctorId) return null;
 
-    if (!patient.history) {
-      patient.history = {};
-    }
-
+    if (!patient.history) patient.history = {};
     patient.history[sessionDate] = {
       sessionDate,
       attended: isAttended,
       attendedAt: isAttended ? attendedTime : undefined,
       visited: isAttended,
       visitedAt: isAttended ? attendedTime : undefined,
-      doseAdministered: history.doseAdministered !== undefined ? Boolean(history.doseAdministered) : isAttended,
+      doseAdministered:
+        history.doseAdministered !== undefined ? Boolean(history.doseAdministered) : isAttended,
       notes: history.notes,
     };
 
@@ -490,7 +403,7 @@ export class PatientRepository {
           age: calculateAge(birthDate),
           phone: r.phone,
           registrationDate: r.registration_date,
-          doctorId: r.doctor_id || 'usr_demo_001',
+          doctorId: r.doctor_id || DEMO_DOCTOR_ID,
           history: {},
         });
       }

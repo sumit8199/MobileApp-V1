@@ -1,13 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, input, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, input, inject, signal, computed } from '@angular/core';
 import { IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
-  flash,
-  checkmarkDone,
-  paperPlane,
+  notificationsOutline,
   timeOutline,
-  checkmark,
   chevronBackOutline,
   chevronForwardOutline,
 } from 'ionicons/icons';
@@ -21,7 +18,7 @@ import { Patient } from '@core/interfaces';
   standalone: true,
   imports: [CommonModule, IonIcon],
 })
-export class ScheduleSectionComponent implements OnInit {
+export class ScheduleSectionComponent {
   private patientApiService = inject(PatientApiService);
 
   readonly stage = input<1 | 2>(1);
@@ -30,9 +27,8 @@ export class ScheduleSectionComponent implements OnInit {
   readonly pushyaDate = input('');
   readonly patients = input<Patient[]>([]);
 
-  // Pagination state
   public currentPage = signal<number>(1);
-  public pageSize = signal<number>(4);
+  public pageSize = signal<number>(10);
 
   public totalPages = computed(() =>
     Math.ceil(this.patients().length / this.pageSize()) || 1
@@ -45,19 +41,16 @@ export class ScheduleSectionComponent implements OnInit {
   });
 
   public startIndex = computed(() =>
-    this.patients().length === 0
-      ? 0
-      : (this.currentPage() - 1) * this.pageSize() + 1
+    this.patients().length === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1
   );
 
   public endIndex = computed(() =>
     Math.min(this.currentPage() * this.pageSize(), this.patients().length)
   );
 
-  public pagesArray = computed(() => {
-    const total = this.totalPages();
-    return Array.from({ length: total }, (_, i) => i + 1);
-  });
+  public pagesArray = computed(() =>
+    Array.from({ length: this.totalPages() }, (_, i) => i + 1)
+  );
 
   get isStage1() {
     return this.stage() === 1;
@@ -67,11 +60,7 @@ export class ScheduleSectionComponent implements OnInit {
     return this.isStage1 ? 'stage1Status' : 'stage2Status';
   }
 
-  get atKey() {
-    return this.isStage1 ? 'stage1At' : 'stage2At';
-  }
-
-  formatDate(date: string) {
+  formatDate(date: string): string {
     if (!date) return '';
     const d = new Date(date);
     if (isNaN(d.getTime())) return date;
@@ -80,17 +69,12 @@ export class ScheduleSectionComponent implements OnInit {
 
   constructor() {
     addIcons({
-      flash,
-      checkmarkDone,
-      paperPlane,
+      notificationsOutline,
       timeOutline,
-      checkmark,
       chevronBackOutline,
       chevronForwardOutline,
     });
   }
-
-  ngOnInit() { }
 
   goToPage(page: number): void {
     if (page >= 1 && page <= this.totalPages()) {
@@ -110,9 +94,6 @@ export class ScheduleSectionComponent implements OnInit {
     }
   }
 
-  /**
-   * Cycles status for a patient dose record on this Pushya date (scheduled -> sent -> delivered -> read).
-   */
   cycleStatus(patient: Patient): void {
     const pDate = this.pushyaDate();
     if (!pDate) return;

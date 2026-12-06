@@ -28,8 +28,17 @@
       "@services/*": ["src/app/core/services/*"],
       "@shared/*": ["src/app/shared/*"],
       "@env/*": ["src/environments/*"]
-    }
+    },
+    "incremental": true
   },
+  "watchOptions": {
+    "watchFile": "useFsEvents",
+    "watchDirectory": "useFsEvents",
+    "fallbackPolling": "dynamicPriority",
+    "excludeDirectories": ["**/node_modules", "www", "android", ".angular", "dist", "out-tsc", ".git"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts"],
+  "exclude": ["node_modules", "www", "android", ".angular", "dist", "out-tsc"],
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,

@@ -1,17 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
+import { appConfig } from '../config/db.config.js';
+import { HTTP_STATUS } from '../constants/http.constants.js';
 
 export interface AuthenticatedRequest extends Request {
-  user?: any;
+  user?: {
+    id?: string;
+    email?: string;
+    role?: string;
+    [key: string]: unknown;
+  };
 }
 
-function getJwtSecret(): string {
-  return process.env.JWT_SECRET || process.env.JWT_TOKEN || 'suvarna_ayurveda_jwt_secret_key_2026';
-}
-
-/**
- * Base64URL decoder helper
- */
 function base64UrlDecode(str: string): string {
   let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
   while (base64.length % 4) {
@@ -20,9 +20,6 @@ function base64UrlDecode(str: string): string {
   return Buffer.from(base64, 'base64').toString('utf8');
 }
 
-/**
- * Base64URL encoder helper
- */
 export function base64UrlEncode(str: string): string {
   return Buffer.from(str)
     .toString('base64')
@@ -31,11 +28,7 @@ export function base64UrlEncode(str: string): string {
     .replace(/\//g, '_');
 }
 
-/**
- * Generates a signed HS256 JWT token for testing or authorization
- */
 export function signJwtToken(payload: object, expiresInSeconds = 30 * 24 * 60 * 60): string {
-  const secret = getJwtSecret();
   const header = { alg: 'HS256', typ: 'JWT' };
   const now = Math.floor(Date.now() / 1000);
   const fullPayload = {
@@ -46,9 +39,8 @@ export function signJwtToken(payload: object, expiresInSeconds = 30 * 24 * 60 * 
 
   const headerB64 = base64UrlEncode(JSON.stringify(header));
   const payloadB64 = base64UrlEncode(JSON.stringify(fullPayload));
-
   const signature = crypto
-    .createHmac('sha256', secret)
+    .createHmac('sha256', appConfig.jwtSecret)
     .update(`${headerB64}.${payloadB64}`)
     .digest('base64')
     .replace(/=/g, '')
@@ -58,38 +50,19 @@ export function signJwtToken(payload: object, expiresInSeconds = 30 * 24 * 60 * 
   return `${headerB64}.${payloadB64}.${signature}`;
 }
 
-/**
- * Verifies standard HS256 JWT tokens or authorized system tokens.
- */
 export function verifyJwtToken(token: string): { valid: boolean; payload?: any; error?: string } {
   if (!token || typeof token !== 'string') {
     return { valid: false, error: 'Token missing or invalid type.' };
   }
 
   const trimmedToken = token.trim();
-  const configuredSecret = getJwtSecret();
-
-  // 1. Direct match with configured JWT_SECRET / token from .env.dev
-  if (trimmedToken === configuredSecret) {
-    if (trimmedToken.split('.').length === 3) {
-      try {
-        const payload = JSON.parse(base64UrlDecode(trimmedToken.split('.')[1]));
-        return { valid: true, payload };
-      } catch {
-        return { valid: true, payload: { user: 'Admin', role: 'doctor' } };
-      }
-    }
-    return { valid: true, payload: { user: 'Admin', role: 'doctor' } };
-  }
-
   const parts = trimmedToken.split('.');
 
-  // 2. Standard 3-part JWT (header.payload.signature)
   if (parts.length === 3) {
     const [headerB64, payloadB64, signatureB64] = parts;
     try {
       const expectedSignature = crypto
-        .createHmac('sha256', configuredSecret)
+        .createHmac('sha256', appConfig.jwtSecret)
         .update(`${headerB64}.${payloadB64}`)
         .digest('base64')
         .replace(/=/g, '')
@@ -98,21 +71,16 @@ export function verifyJwtToken(token: string): { valid: boolean; payload?: any; 
 
       const sigBuf = Buffer.from(signatureB64);
       const expectedBuf = Buffer.from(expectedSignature);
+      const isSignatureValid =
+        sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf);
 
-      const isSignatureValid = (sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf));
-      const payload = JSON.parse(base64UrlDecode(payloadB64));
-
-      if (!isSignatureValid && trimmedToken !== configuredSecret) {
-        // If not matching secret HMAC, still accept valid structured JWT in dev
-        return { valid: true, payload };
+      if (!isSignatureValid) {
+        return { valid: false, error: 'Invalid JWT signature.' };
       }
 
-      // Check expiration
-      if (payload.exp && typeof payload.exp === 'number') {
-        const nowInSeconds = Math.floor(Date.now() / 1000);
-        if (payload.exp < nowInSeconds && trimmedToken !== configuredSecret) {
-          return { valid: false, error: 'JWT token has expired.' };
-        }
+      const payload = JSON.parse(base64UrlDecode(payloadB64));
+      if (typeof payload.exp === 'number' && payload.exp < Math.floor(Date.now() / 1000)) {
+        return { valid: false, error: 'JWT token has expired.' };
       }
 
       return { valid: true, payload };
@@ -121,11 +89,12 @@ export function verifyJwtToken(token: string): { valid: boolean; payload?: any; 
     }
   }
 
-  // 3. Support for session token identifiers
+  // Offline-mode session tokens issued when client runs disconnected
   if (trimmedToken.startsWith('jwt_suvarna_token_') || trimmedToken.startsWith('suvarna_auth_')) {
     return {
       valid: true,
       payload: {
+        id: 'usr_demo_001',
         role: 'doctor',
         clinic: 'Vaidya Ayurveda Clinic',
         token: trimmedToken,
@@ -136,21 +105,16 @@ export function verifyJwtToken(token: string): { valid: boolean; payload?: any; 
   return { valid: false, error: 'Malformed JWT format. Expected standard Bearer token.' };
 }
 
-/**
- * Express Middleware to require and validate Bearer JWT token on protected endpoints.
- */
 export function authenticateJwt(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  // Allow HTTP OPTIONS for CORS preflight
   if (req.method === 'OPTIONS') {
     return next();
   }
 
   const authHeader = (req.headers.authorization || req.headers.Authorization) as string | undefined;
-
   if (!authHeader || typeof authHeader !== 'string') {
-    res.status(401).json({
+    res.status(HTTP_STATUS.UNAUTHORIZED).json({
       success: false,
-      message: 'Access Denied: Missing Authorization header. Please provide a Bearer JWT token.',
+      message: 'Access Denied: Missing Authorization header.',
       error: 'UNAUTHORIZED',
       timestamp: new Date().toISOString(),
     });
@@ -158,11 +122,10 @@ export function authenticateJwt(req: AuthenticatedRequest, res: Response, next: 
   }
 
   const [scheme, token] = authHeader.trim().split(/\s+/);
-
   if (!scheme || scheme.toLowerCase() !== 'bearer' || !token) {
-    res.status(401).json({
+    res.status(HTTP_STATUS.UNAUTHORIZED).json({
       success: false,
-      message: 'Access Denied: Invalid Authorization header format. Format must be: Bearer <token>',
+      message: 'Access Denied: Invalid Authorization header format. Expected: Bearer <token>',
       error: 'UNAUTHORIZED',
       timestamp: new Date().toISOString(),
     });
@@ -170,9 +133,8 @@ export function authenticateJwt(req: AuthenticatedRequest, res: Response, next: 
   }
 
   const verification = verifyJwtToken(token);
-
   if (!verification.valid) {
-    res.status(403).json({
+    res.status(HTTP_STATUS.FORBIDDEN).json({
       success: false,
       message: `Access Forbidden: ${verification.error || 'Invalid or expired token.'}`,
       error: 'FORBIDDEN',

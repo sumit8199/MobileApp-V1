@@ -7,11 +7,9 @@ import {
   addOutline,
   alertCircleOutline,
   closeOutline,
-  flash,
-  calendarOutline,
+  notificationsOutline,
   happyOutline,
   checkmarkOutline,
-  createOutline,
 } from 'ionicons/icons';
 import { Patient, PatientForm, FormErrors } from '@core/interfaces';
 import { calculateAge } from '@core/dto';
@@ -28,15 +26,12 @@ export class AddPatientComponent implements OnInit {
   private patientApiService = inject(PatientApiService);
   private toastCtrl = inject(ToastController);
 
-  // When patient is provided, component switches to Edit mode; otherwise Add mode
   readonly patient = input<Patient | null>(null);
   readonly nextPushya = input.required<string>();
 
-  // Output Events
   readonly closeForm = output<void>();
   readonly patientSaved = output<Patient>();
 
-  // Form state
   public isSubmitting = signal<boolean>(false);
   public formErrors = signal<FormErrors>({});
 
@@ -47,32 +42,24 @@ export class AddPatientComponent implements OnInit {
     registrationDate: new Date().toISOString().split('T')[0],
   });
 
-  // Edit Mode Flag
   readonly isEditMode = computed(() => !!this.patient());
-
-  // Maximum selectable birth date is today
   readonly todayDate = new Date().toISOString().split('T')[0];
 
-  // Dynamic calculated age derived automatically from birthDate
   readonly calculatedAge = computed(() => {
     const dob = this.form().birthDate;
-    if (!dob) return '';
-    return calculateAge(dob);
+    return dob ? calculateAge(dob) : '';
   });
 
   constructor() {
     addIcons({
       closeOutline,
       alertCircleOutline,
-      flash,
+      notificationsOutline,
       addOutline,
-      calendarOutline,
       happyOutline,
       checkmarkOutline,
-      createOutline,
     });
 
-    // Populate or reset form when patient input changes
     effect(() => {
       const p = this.patient();
       if (p) {
@@ -95,7 +82,7 @@ export class AddPatientComponent implements OnInit {
     });
   }
 
-  ngOnInit() {
+  ngOnInit(): void {
     const p = this.patient();
     if (p) {
       this.form.set({
@@ -111,43 +98,27 @@ export class AddPatientComponent implements OnInit {
     const inputElement = event.target as HTMLInputElement;
     const sanitized = inputElement.value.replace(/\D/g, '').slice(0, 10);
 
-    this.form.update((current) => ({
-      ...current,
-      phone: sanitized,
-    }));
-
+    this.form.update((current) => ({ ...current, phone: sanitized }));
     inputElement.value = sanitized;
 
     if (sanitized.length === 10) {
-      this.formErrors.update((current) => ({
-        ...current,
-        phone: undefined,
-      }));
+      this.formErrors.update((current) => ({ ...current, phone: undefined }));
     }
   }
 
   public updateField(key: keyof PatientForm, value: string): void {
-    this.form.update((current) => ({
-      ...current,
-      [key]: value,
-    }));
-
-    // Clear field error on edit
-    this.formErrors.update((current) => ({
-      ...current,
-      [key]: undefined,
-    }));
+    this.form.update((current) => ({ ...current, [key]: value }));
+    this.formErrors.update((current) => ({ ...current, [key]: undefined }));
   }
 
   public formatDate(dateStr: string): string {
     if (!dateStr) return '';
-    const options: Intl.DateTimeFormatOptions = {
+    return new Date(dateStr).toLocaleDateString('en-US', {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
-    };
-    return new Date(dateStr).toLocaleDateString('en-US', options);
+    });
   }
 
   public submitForm(): void {
@@ -157,7 +128,7 @@ export class AddPatientComponent implements OnInit {
     if (!data.name.trim()) {
       errors.name = "Patient's full name is required";
     }
-    if (data.birthDate && data.birthDate.trim()) {
+    if (data.birthDate?.trim()) {
       const dob = new Date(data.birthDate);
       if (isNaN(dob.getTime()) || dob > new Date()) {
         errors.birthDate = 'Please select a valid past date of birth';
@@ -178,22 +149,19 @@ export class AddPatientComponent implements OnInit {
     this.isSubmitting.set(true);
 
     if (this.isEditMode()) {
-      // Execute Edit / Update API
       const patientId = this.patient()!.id;
       this.patientApiService.updatePatient(patientId, data).subscribe({
         next: async (updatedPatient) => {
           this.isSubmitting.set(false);
           const toast = await this.toastCtrl.create({
-            message: `Patient ${updatedPatient?.name || data.name} updated successfully.`,
+            message: `Patient ${updatedPatient?.name || data.name} updated.`,
             duration: 2500,
             position: 'top',
             color: 'success',
             icon: 'checkmark-circle',
           });
           await toast.present();
-          if (updatedPatient) {
-            this.patientSaved.emit(updatedPatient);
-          }
+          if (updatedPatient) this.patientSaved.emit(updatedPatient);
           this.closeForm.emit();
         },
         error: async (err) => {
@@ -208,12 +176,11 @@ export class AddPatientComponent implements OnInit {
         },
       });
     } else {
-      // Execute Add / Register API
       this.patientApiService.createPatient(data, this.nextPushya()).subscribe({
         next: async (newPatient) => {
           this.isSubmitting.set(false);
           const toast = await this.toastCtrl.create({
-            message: `Patient ${newPatient.name} registered successfully.`,
+            message: `Patient ${newPatient.name} registered.`,
             duration: 2500,
             position: 'top',
             color: 'success',
