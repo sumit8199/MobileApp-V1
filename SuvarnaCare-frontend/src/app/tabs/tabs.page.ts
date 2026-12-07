@@ -1,7 +1,7 @@
 import { Component, EnvironmentInjector, inject } from '@angular/core';
 import { IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { apps, calendarClear, peopleOutline, settingsOutline  } from 'ionicons/icons';
+import { gridOutline, calendarOutline, peopleOutline, settingsOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-tabs',
@@ -13,6 +13,6 @@ export class TabsPage {
   public environmentInjector = inject(EnvironmentInjector);
 
   constructor() {
-    addIcons({ apps, calendarClear, peopleOutline, settingsOutline });
+    addIcons({ gridOutline, calendarOutline, peopleOutline, settingsOutline });
   }
 }

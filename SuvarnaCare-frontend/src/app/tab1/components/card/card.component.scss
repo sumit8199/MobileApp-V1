@@ -3,10 +3,10 @@
 }
 
 .card {
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   padding: 16px;
-  transition: all 0.25s ease;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  height: 100%;
+  box-shadow: var(--card-shadow);
 
   &.card-default {
     background-color: var(--card-bg);
@@ -15,41 +15,41 @@
 
   &.card-gold {
     background-color: var(--brand-gold-bg);
-    border: 1px solid rgba(200, 161, 59, 0.35);
+    border: 1px solid var(--brand-gold-border);
   }
 
   .card-icon {
-    width: fit-content;
-    padding: 8px;
-    border-radius: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     display: flex;
     justify-content: center;
     align-items: center;
 
     &.icon-default {
       background-color: var(--brand-green-bg);
-      color: var(--brand-green);
+      color: var(--brand-green-text);
     }
 
     &.icon-gold {
-      background-color: rgba(200, 161, 59, 0.22);
-      color: var(--brand-gold);
+      background-color: rgba(181, 137, 39, 0.18);
+      color: var(--brand-gold-text);
     }
 
     ion-icon {
-      font-size: 20px;
+      font-size: 19px;
     }
   }
 
   .card-value {
-    margin-top: 10px;
-    font-size: 28px;
+    margin: 12px 0 0;
+    font-family: var(--font-heading);
+    font-size: 26px;
     font-weight: 700;
-    line-height: 1;
-    font-family: "Playfair Display", serif;
+    line-height: 1.1;
 
     &.val-default {
-      color: var(--brand-green-text);
+      color: var(--text-primary);
     }
 
     &.val-gold {
@@ -58,48 +58,9 @@
   }
 
   .card-label {
-    margin-top: 6px;
-    font-size: 11.5px;
-    font-weight: 600;
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--text-muted);
   }
 }
-
-:host-context(.ion-palette-dark) {
-  .card {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-
-    &.card-default {
-      background-color: #18221b;
-      border-color: rgba(255, 255, 255, 0.08);
-
-      .card-icon.icon-default {
-        background-color: rgba(45, 106, 79, 0.3);
-        color: #34d399;
-      }
-
-      .card-value.val-default {
-        color: #6ee7b7;
-      }
-    }
-
-    &.card-gold {
-      background-color: #1e2418;
-      border-color: rgba(223, 185, 86, 0.35);
-
-      .card-icon.icon-gold {
-        background-color: rgba(223, 185, 86, 0.2);
-        color: #dfb956;
-      }
-
-      .card-value.val-gold {
-        color: #f3d47d;
-      }
-    }
-
-    .card-label {
-      color: #94a3b8;
-    }
-  }
-}
-

@@ -1,12 +1,7 @@
 <div class="doctor-hero-card">
-  <!-- Decorative Background Glows/Circles -->
-  <div class="circle-top-right"></div>
-  <div class="circle-bottom-left"></div>
-
-  <!-- Doctor Profile Header -->
   <div class="profile-container">
-    <app-avatar [initials]="doctor().initials" [size]="64"></app-avatar>
-    
+    <app-avatar [initials]="doctor().initials" [size]="60"></app-avatar>
+
     <div class="meta-block">
       <h2 class="doc-name">{{ doctor().name }}</h2>
       <p class="doc-degree">{{ doctor().qualification }}</p>
@@ -19,7 +14,6 @@
   </div>
 </div>
 
-<!-- Stats Row in Row with Gap -->
 <div class="stats-row">
   @for (stat of statistics(); track stat.label) {
     <app-stat-card
@@ -27,7 +21,6 @@
       [value]="stat.value"
       [icon]="stat.icon"
       [gold]="stat.gold ?? false"
-    >
-    </app-stat-card>
+    ></app-stat-card>
   }
 </div>

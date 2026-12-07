@@ -4,6 +4,16 @@
     "noUnusedParameters": false,
     "noUnusedLocals": false,
     "allowUnusedLabels": true,
+    "types": ["node", "jest"],
     "outDir": "dist"
-  }
+  },
+  "exclude": [
+    "dist",
+    "node_modules",
+    "build",
+    "data",
+    "coverage",
+    "deployments"
+  ],
+  "include": ["src"]
 }

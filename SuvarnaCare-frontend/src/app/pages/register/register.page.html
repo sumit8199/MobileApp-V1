@@ -1,210 +1,135 @@
 <ion-content [fullscreen]="true" class="register-content">
   <div class="auth-wrapper">
-    
-    <!-- Top Decorative Glows -->
-    <div class="decorative-blob blob-1"></div>
-    <div class="decorative-blob blob-2"></div>
-
     <div class="auth-container">
-      
-      <!-- Brand Header -->
-      <div class="brand-hero">
-        <div class="brand-logo-glow">
-          <div class="logo-box">
-            <ion-icon name="leaf-outline"></ion-icon>
-          </div>
+      <header class="brand-hero">
+        <div class="logo-box" aria-hidden="true">
+          <ion-icon name="leaf-outline"></ion-icon>
         </div>
         <h1 class="brand-title">SuvarnaCare</h1>
-        <p class="brand-tagline">Ayurvedic Child Wellness & Pushya Nakshatra System</p>
-      </div>
+        <p class="brand-tagline">Practitioner &amp; Clinic Onboarding</p>
+      </header>
 
-      <!-- Registration Card -->
-      <div class="auth-card">
-        
+      <main class="auth-card">
         <div class="card-header">
-          <div class="header-icon-pill">
-            <ion-icon name="person-outline"></ion-icon>
-            <span>Doctor & Clinic Onboarding</span>
+          <div class="header-top-row">
+            <h2>Create Clinic Account</h2>
+            <button type="button" class="quick-fill-btn" (click)="fillSampleDoctor()">
+              Fill Sample
+            </button>
           </div>
-          <h2>Create Your Clinic Account</h2>
-          <p>Local-first storage: Your data stays secure on your device</p>
+          <p>Set up your clinic profile for Suvarnaprashana attendance &amp; reminders</p>
         </div>
 
-        <!-- Multi-step Indicator -->
-        <div class="steps-progress">
+        <div class="steps-progress" aria-label="Registration steps">
           <div class="step-item" [class.active]="currentStep() === 1" [class.completed]="currentStep() > 1">
             <div class="step-circle">
               @if (currentStep() > 1) {
-                <ion-icon name="checkmark-circle-outline"></ion-icon>
+                <ion-icon aria-hidden="true" name="checkmark-circle-outline"></ion-icon>
               } @else {
                 <span>1</span>
               }
             </div>
-            <span class="step-label">Doctor & Clinic</span>
+            <span class="step-label">Clinic Profile</span>
           </div>
           <div class="step-connector" [class.active]="currentStep() >= 2"></div>
           <div class="step-item" [class.active]="currentStep() === 2">
             <div class="step-circle">2</div>
-            <span class="step-label">Credentials & Security</span>
+            <span class="step-label">Account Security</span>
           </div>
         </div>
 
-        <!-- Quick Demo Fill Banner -->
-        <div class="quick-fill-row">
-          <button type="button" class="quick-fill-btn" (click)="fillSampleDoctor()">
-            <ion-icon name="sparkles-outline"></ion-icon>
-            <span>Auto-fill Sample Doctor Profile</span>
-          </button>
-        </div>
-
-        <!-- Error Banner -->
         @if (errorMessage()) {
-          <div class="alert-box error-alert">
-            <ion-icon name="alert-circle-outline"></ion-icon>
+          <div class="alert-box error-alert" role="alert">
+            <ion-icon aria-hidden="true" name="alert-circle-outline"></ion-icon>
             <span>{{ errorMessage() }}</span>
           </div>
         }
 
-        <!-- Registration Form -->
-        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form">
-          
-          <!-- STEP 1: Doctor & Clinic Information -->
+        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form" novalidate>
           @if (currentStep() === 1) {
             <div class="step-section">
-
-              <!-- Full Name -->
               <div class="form-group">
                 <label for="name">Doctor's Full Name *</label>
                 <div class="input-container" [class.has-error]="nameControl?.invalid && nameControl?.touched">
-                  <ion-icon name="person-outline" class="input-icon"></ion-icon>
-                  <input
-                    id="name"
-                    type="text"
-                    formControlName="name"
-                    placeholder="e.g. Dr. Rajesh Deshmukh"
-                    autocomplete="name"
-                  />
+                  <ion-icon aria-hidden="true" name="person-outline" class="input-icon"></ion-icon>
+                  <input id="name" type="text" formControlName="name" placeholder="e.g. Dr. Rajesh Deshmukh" autocomplete="name" />
                 </div>
                 @if (nameControl?.invalid && nameControl?.touched) {
-                  <span class="field-error">Doctor name is required (min 3 characters)</span>
+                  <span class="field-error">Doctor name is required (minimum 3 characters)</span>
                 }
               </div>
 
-              <!-- Email -->
               <div class="form-group">
                 <label for="email">Email Address *</label>
                 <div class="input-container" [class.has-error]="emailControl?.invalid && emailControl?.touched">
-                  <ion-icon name="mail-outline" class="input-icon"></ion-icon>
-                  <input
-                    id="email"
-                    type="email"
-                    formControlName="email"
-                    placeholder="doctor@clinic.com"
-                    autocomplete="email"
-                  />
+                  <ion-icon aria-hidden="true" name="mail-outline" class="input-icon"></ion-icon>
+                  <input id="email" type="email" formControlName="email" placeholder="doctor@clinic.com" autocomplete="email" />
                 </div>
                 @if (emailControl?.invalid && emailControl?.touched) {
                   <span class="field-error">Please enter a valid email address</span>
                 }
               </div>
 
-              <!-- Phone -->
               <div class="form-group">
                 <label for="phone">Mobile Phone (10 Digits) *</label>
                 <div class="input-container" [class.has-error]="phoneControl?.invalid && phoneControl?.touched">
-                  <ion-icon name="call-outline" class="input-icon"></ion-icon>
-                  <input
-                    id="phone"
-                    type="tel"
-                    formControlName="phone"
-                    placeholder="9822012345"
-                    maxlength="10"
-                    autocomplete="tel"
-                  />
+                  <ion-icon aria-hidden="true" name="call-outline" class="input-icon"></ion-icon>
+                  <input id="phone" type="tel" formControlName="phone" placeholder="9822012345" maxlength="10" autocomplete="tel" />
                 </div>
                 @if (phoneControl?.invalid && phoneControl?.touched) {
                   <span class="field-error">Enter a valid 10-digit mobile number</span>
                 }
               </div>
 
-              <!-- Clinic Name -->
               <div class="form-group">
-                <label for="clinicName">Clinic / Hospital Name *</label>
+                <label for="clinicName">Clinic / Chikitsalaya Name *</label>
                 <div class="input-container" [class.has-error]="clinicNameControl?.invalid && clinicNameControl?.touched">
-                  <ion-icon name="business-outline" class="input-icon"></ion-icon>
-                  <input
-                    id="clinicName"
-                    type="text"
-                    formControlName="clinicName"
-                    placeholder="e.g. Deshmukh Ayurvedic Chikitsalaya"
-                  />
+                  <ion-icon aria-hidden="true" name="business-outline" class="input-icon"></ion-icon>
+                  <input id="clinicName" type="text" formControlName="clinicName" placeholder="e.g. Deshmukh Ayurvedic Clinic" />
                 </div>
                 @if (clinicNameControl?.invalid && clinicNameControl?.touched) {
                   <span class="field-error">Clinic name is required</span>
                 }
               </div>
 
-              <!-- Qualification & Specialization 2-col row -->
               <div class="form-row-2">
                 <div class="form-group">
-                  <label for="qualification">Degree / Qualification</label>
+                  <label for="qualification">Degree</label>
                   <div class="input-container">
-                    <ion-icon name="school-outline" class="input-icon"></ion-icon>
-                    <input
-                      id="qualification"
-                      type="text"
-                      formControlName="qualification"
-                      placeholder="BAMS, MD"
-                    />
+                    <ion-icon aria-hidden="true" name="school-outline" class="input-icon"></ion-icon>
+                    <input id="qualification" type="text" formControlName="qualification" placeholder="BAMS, MD" />
                   </div>
                 </div>
 
                 <div class="form-group">
-                  <label for="registrationNo">Reg. No. (AYUSH)</label>
+                  <label for="registrationNo">AYUSH Reg. No. *</label>
                   <div class="input-container" [class.has-error]="registrationNoControl?.invalid && registrationNoControl?.touched">
-                    <ion-icon name="ribbon-outline" class="input-icon"></ion-icon>
-                    <input
-                      id="registrationNo"
-                      type="text"
-                      formControlName="registrationNo"
-                      placeholder="AYUSH/MH/2021"
-                    />
+                    <ion-icon aria-hidden="true" name="ribbon-outline" class="input-icon"></ion-icon>
+                    <input id="registrationNo" type="text" formControlName="registrationNo" placeholder="AYUSH/MH/2021" />
                   </div>
                 </div>
               </div>
 
-              <!-- Specialization -->
               <div class="form-group">
-                <label for="specialization">Specialization / Focus Area</label>
+                <label for="specialization">Clinical Focus</label>
                 <div class="input-container">
-                  <ion-icon name="medkit-outline" class="input-icon"></ion-icon>
-                  <input
-                    id="specialization"
-                    type="text"
-                    formControlName="specialization"
-                    placeholder="e.g. Suvarna Prashan & Child Healthcare"
-                  />
+                  <input id="specialization" type="text" formControlName="specialization" placeholder="e.g. Suvarna Prashan & Pediatric Ayurveda" />
                 </div>
               </div>
 
-              <!-- Next Step Action -->
               <button type="button" class="submit-btn next-btn" (click)="goToNextStep()">
-                <span>Continue to Security & Password</span>
-                <ion-icon name="arrow-forward-outline"></ion-icon>
+                <span>Continue to Account Security</span>
+                <ion-icon aria-hidden="true" name="arrow-forward-outline"></ion-icon>
               </button>
-
             </div>
           }
 
-          <!-- STEP 2: Password, Confirm, Terms -->
           @if (currentStep() === 2) {
             <div class="step-section">
-
-              <!-- Password Input -->
               <div class="form-group">
-                <label for="regPassword">Create Account Password *</label>
+                <label for="regPassword">Password *</label>
                 <div class="input-container" [class.has-error]="passwordControl?.invalid && passwordControl?.touched">
-                  <ion-icon name="lock-closed-outline" class="input-icon"></ion-icon>
+                  <ion-icon aria-hidden="true" name="lock-closed-outline" class="input-icon"></ion-icon>
                   <input
                     id="regPassword"
                     [type]="showPassword() ? 'text' : 'password'"
@@ -216,14 +141,12 @@
                     type="button"
                     class="password-toggle-btn"
                     (click)="togglePassword()"
-                    tabindex="-1"
-                    aria-label="Toggle password"
+                    [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
                   >
-                    <ion-icon [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                    <ion-icon aria-hidden="true" [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
                   </button>
                 </div>
 
-                <!-- Password Strength Bar -->
                 @if (passwordControl?.value) {
                   <div class="strength-meter">
                     <div class="strength-bar-bg">
@@ -234,7 +157,7 @@
                       ></div>
                     </div>
                     <span class="strength-text" [ngClass]="passwordStrength().class">
-                      Password strength: {{ passwordStrength().text }}
+                      {{ passwordStrength().text }}
                     </span>
                   </div>
                 }
@@ -244,11 +167,10 @@
                 }
               </div>
 
-              <!-- Confirm Password Input -->
               <div class="form-group">
                 <label for="confirmPassword">Confirm Password *</label>
                 <div class="input-container" [class.has-error]="confirmPasswordControl?.invalid && confirmPasswordControl?.touched">
-                  <ion-icon name="lock-closed-outline" class="input-icon"></ion-icon>
+                  <ion-icon aria-hidden="true" name="lock-closed-outline" class="input-icon"></ion-icon>
                   <input
                     id="confirmPassword"
                     [type]="showConfirmPassword() ? 'text' : 'password'"
@@ -260,10 +182,9 @@
                     type="button"
                     class="password-toggle-btn"
                     (click)="toggleConfirmPassword()"
-                    tabindex="-1"
-                    aria-label="Toggle confirm password"
+                    [attr.aria-label]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'"
                   >
-                    <ion-icon [name]="showConfirmPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                    <ion-icon aria-hidden="true" [name]="showConfirmPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
                   </button>
                 </div>
                 @if (confirmPasswordControl?.hasError('passwordMismatch') && confirmPasswordControl?.touched) {
@@ -271,74 +192,41 @@
                 }
               </div>
 
-              <!-- Local Storage Info Box -->
-              <div class="storage-info-box">
-                <ion-icon name="shield-checkmark-outline"></ion-icon>
-                <div>
-                  <strong>Local-First Offline Storage</strong>
-                  <p>Account data is stored directly in your browser/device local storage. No external server dependency.</p>
-                </div>
-              </div>
-
-              <!-- Terms Checkbox -->
               <div class="form-options terms-option">
                 <label class="terms-label">
                   <ion-checkbox formControlName="agreeTerms" justify="start" class="custom-checkbox"></ion-checkbox>
-                  <span>I agree to maintain patient privacy in accordance with Ayurvedic clinical ethics.</span>
+                  <span>I agree to uphold patient confidentiality and clinical data privacy standards.</span>
                 </label>
               </div>
 
-              <!-- Button Row -->
               <div class="btn-group-row">
                 <button type="button" class="back-btn" (click)="goToPreviousStep()">
-                  <ion-icon name="arrow-back-outline"></ion-icon>
+                  <ion-icon aria-hidden="true" name="arrow-back-outline"></ion-icon>
                   <span>Back</span>
                 </button>
 
-                <button
-                  type="submit"
-                  class="submit-btn"
-                  [disabled]="isSubmitting() || registerForm.invalid"
-                >
+                <button type="submit" class="submit-btn" [disabled]="isSubmitting()">
                   @if (isSubmitting()) {
                     <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
-                    <span>Registering...</span>
+                    <span>Creating...</span>
                   } @else {
                     <span>Complete Registration</span>
-                    <ion-icon name="checkmark-circle-outline"></ion-icon>
+                    <ion-icon aria-hidden="true" name="checkmark-circle-outline"></ion-icon>
                   }
                 </button>
               </div>
-
             </div>
           }
-
         </form>
 
-        <!-- Footer / Back to Login -->
         <div class="card-footer">
-          <p>Already have an active account?</p>
+          <p>Already registered?</p>
           <a routerLink="/login" class="login-link">
-            <span>Log In to Clinic Portal</span>
-            <ion-icon name="arrow-forward-outline"></ion-icon>
+            <span>Sign In</span>
+            <ion-icon aria-hidden="true" name="arrow-forward-outline"></ion-icon>
           </a>
         </div>
-
-      </div>
-
-      <!-- Trust Footer -->
-      <div class="trust-footer">
-        <div class="trust-item">
-          <ion-icon name="shield-checkmark-outline"></ion-icon>
-          <span>100% Device Local Storage</span>
-        </div>
-        <div class="trust-dot">•</div>
-        <div class="trust-item">
-          <ion-icon name="leaf-outline"></ion-icon>
-          <span>Suvarna Prashan Standard</span>
-        </div>
-      </div>
-
+      </main>
     </div>
   </div>
 </ion-content>

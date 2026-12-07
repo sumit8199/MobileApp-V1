@@ -1,73 +1,43 @@
-$green-brand: #1a4329;
-$green-light: #e8f5e9;
-$gold-brand: #d4af37;
-$text-gray: #9ca3af;
-
 :host {
   display: block;
   width: 100%;
 }
 
 .app-info-container {
-  background-color: var(--brand-green-bg);
-  border-radius: 16px;
+  background-color: var(--card-bg);
+  border-radius: var(--radius-lg);
   padding: 16px;
   text-align: center;
-  box-sizing: border-box;
   border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
 
   .icon-badge {
-    width: 32px;
-    height: 32px;
-    border-radius: 12px;
-    margin-left: auto;
-    margin-right: auto;
-    margin-bottom: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    margin: 0 auto 8px;
     display: flex;
     align-items: center;
     justify-content: center;
     background-color: var(--brand-gold);
 
     ion-icon {
-      font-size: 15px;
-      color: #ffffff;
+      font-size: 17px;
+      color: #102c1b;
     }
   }
 
   .app-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 14px;
+    font-family: var(--font-display);
+    font-size: 15px;
     font-weight: 700;
-    color: var(--brand-green);
+    color: var(--text-primary);
     margin: 0;
   }
 
   .app-subtitle {
-    font-size: 11px;
-    margin-top: 2px;
-    margin-bottom: 0;
+    font-size: 12px;
+    margin: 3px 0 0;
     color: var(--text-muted);
   }
 }
-
-:host-context(.ion-palette-dark) {
-  .app-info-container {
-    background-color: #18221b;
-    border-color: rgba(255, 255, 255, 0.08);
-
-    .icon-badge {
-      background-color: #dfb956;
-      ion-icon {
-        color: #101612;
-      }
-    }
-
-    .app-title {
-      color: #dfb956;
-    }
-
-    .app-subtitle {
-      color: #94a3b8;
-    }
-  }
-}

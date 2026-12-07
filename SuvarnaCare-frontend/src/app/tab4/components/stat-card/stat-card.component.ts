@@ -1,23 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, input, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { IonIcon } from "@ionic/angular/standalone";
+import { Component, input } from '@angular/core';
+import { IonIcon } from '@ionic/angular/standalone';
 
 @Component({
   selector: 'app-stat-card',
   templateUrl: './stat-card.component.html',
   styleUrls: ['./stat-card.component.scss'],
-  imports: [IonIcon, CommonModule, FormsModule],
+  imports: [IonIcon, CommonModule],
   standalone: true,
 })
-export class StatCardComponent  implements OnInit {
+export class StatCardComponent {
   readonly label = input.required<string>();
   readonly value = input.required<string>();
-  readonly icon = input.required<string>(); // Passing icon name as string for Angular/Ionic
+  readonly icon = input.required<string>();
   readonly gold = input<boolean>(false);
-
-  constructor() { }
-
-  ngOnInit() {}
-
 }

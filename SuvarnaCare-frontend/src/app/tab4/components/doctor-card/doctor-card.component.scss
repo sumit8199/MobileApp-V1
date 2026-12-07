@@ -1,71 +1,38 @@
-$green-brand: #1a4329;
-$gold-brand: #d4af37;
-$white: #ffffff;
-
 :host {
   display: block;
   width: 100%;
 }
 
 .doctor-hero-card {
-  position: relative;
-  overflow: hidden;
-  padding: 22px 20px;
-  background-color: $green-brand;
-  border-radius: 20px;
-  box-shadow: 0 4px 14px rgba(26, 67, 41, 0.15);
+  padding: 20px;
+  background: #143721;
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(212, 172, 78, 0.3);
 
-  // Decorative Background Circles
-  .circle-top-right {
-    position: absolute;
-    top: -24px;
-    right: -24px;
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    opacity: 0.12;
-    background-color: $gold-brand;
-    pointer-events: none;
-  }
-
-  .circle-bottom-left {
-    position: absolute;
-    bottom: -20px;
-    left: 40px;
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    opacity: 0.08;
-    background-color: $gold-brand;
-    pointer-events: none;
-  }
-
-  // Profile Header Row Layout
   .profile-container {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 16px;
-    z-index: 2;
 
     .meta-block {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
+      min-width: 0;
 
       .doc-name {
-        color: $white;
+        color: #ffffff;
+        font-family: var(--font-display);
         font-weight: 700;
-        font-size: 18px;
+        font-size: 20px;
         line-height: 1.2;
         margin: 0;
-        font-family: 'Playfair Display', serif;
       }
 
       .doc-degree {
         font-size: 13px;
-        color: rgba($white, 0.75);
-        margin: 2px 0 0;
+        color: rgba(255, 255, 255, 0.78);
+        margin: 0;
       }
 
       .specialty-badge {
@@ -74,23 +41,21 @@ $white: #ffffff;
         margin-top: 4px;
 
         span {
-          font-size: 11px;
+          font-size: 11.5px;
           font-weight: 600;
-          color: $gold-brand;
-          background: rgba(212, 175, 55, 0.15);
-          padding: 2px 8px;
+          color: var(--brand-gold-light);
+          background: rgba(212, 172, 78, 0.16);
+          padding: 3px 9px;
           border-radius: 6px;
-          border: 1px solid rgba(212, 175, 55, 0.3);
+          border: 1px solid rgba(212, 172, 78, 0.35);
         }
       }
     }
   }
 }
 
-// Row containing all the mini statistics metrics with gap
 .stats-row {
-  position: relative;
-  margin-top: 16px;
+  margin-top: 12px;
   display: flex;
   flex-direction: row;
   gap: 12px;
@@ -102,17 +67,3 @@ $white: #ffffff;
     min-width: 0;
   }
 }
-
-:host-context(.ion-palette-dark) {
-  .doctor-hero-card {
-    background: linear-gradient(135deg, #143324, #1b4332);
-    border: 1px solid rgba(223, 185, 86, 0.25);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-
-    .meta-block .specialty-badge span {
-      background: rgba(223, 185, 86, 0.2);
-      color: #dfb956;
-      border-color: rgba(223, 185, 86, 0.4);
-    }
-  }
-}

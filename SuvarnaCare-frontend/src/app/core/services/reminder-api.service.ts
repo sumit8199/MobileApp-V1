@@ -6,13 +6,16 @@ import {
   Reminder,
   ReminderStatus,
   ReminderStage,
+  TemplateCategory,
+  CampaignAudienceType,
   PushyaSchedule,
   ReminderStats,
   WhatsAppPreview,
   WhatsAppTemplate,
+  WhatsAppCampaign,
+  CampaignDispatchResult,
   SchedulerStatus,
 } from '../interfaces/reminder.interface';
-
 import { ApiResponse } from '../interfaces/api-response.interface';
 import {
   ReminderResponseDto,
@@ -27,16 +30,25 @@ import {
   buildUpdateReminderStatusDto,
 } from '../dto/dto-builders';
 
+function calculatePreviousDayIso(dateStr: string): string {
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class ReminderApiService {
   private http = inject(HttpClient);
-  private apiUrl = environment.reminderApiUrl || 'http://localhost:5002/api/reminders';
+  private apiUrl = environment.reminderApiUrl || 'http://localhost:5001/api/reminders';
 
-  // Reactive State Signals
   public pushyaDates = signal<PushyaSchedule[]>([]);
   public reminders = signal<Reminder[]>([]);
+  public templates = signal<WhatsAppTemplate[]>([]);
+  public campaigns = signal<WhatsAppCampaign[]>([]);
   public statistics = signal<ReminderStats>({
     totalScheduled: 10,
     totalSent: 5,
@@ -60,16 +72,13 @@ export class ReminderApiService {
     currentTimeInZone: '',
   });
 
-
-  // Dynamic next upcoming Pushya schedule based on current date
   public upcomingPushya = computed<PushyaSchedule | null>(() => {
     const list = this.pushyaDates();
-    if (!list || list.length === 0) return null;
+    if (!list?.length) return null;
 
     const sorted = [...list].sort(
       (a, b) => new Date(a.pushyaDate).getTime() - new Date(b.pushyaDate).getTime()
     );
-
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -96,9 +105,6 @@ export class ReminderApiService {
     this.pushyaDates.set(this.mockPushyaDates);
   }
 
-  /**
-   * Loads upcoming Pushya Nakshatra schedule from backend.
-   */
   public loadPushyaDates(): Observable<PushyaSchedule[]> {
     return this.http.get<ApiResponse<PushyaScheduleResponseDto[]>>(`${this.apiUrl}/pushya-dates`).pipe(
       map((res) => {
@@ -117,9 +123,6 @@ export class ReminderApiService {
     );
   }
 
-  /**
-   * Adds a new Pushya date via HTTP POST /api/reminders/pushya-dates.
-   */
   public addPushyaDate(pushyaDate: string, label?: string): Observable<PushyaSchedule | null> {
     return this.http
       .post<ApiResponse<PushyaScheduleResponseDto>>(`${this.apiUrl}/pushya-dates`, {
@@ -128,21 +131,15 @@ export class ReminderApiService {
       })
       .pipe(
         map((res) => {
-          if (res.data) {
-            const created = buildPushyaScheduleViewModel(res.data);
-            this.pushyaDates.update((prev) => [...prev, created]);
-            return created;
-          }
-          return null;
+          if (!res.data) return null;
+          const created = buildPushyaScheduleViewModel(res.data);
+          this.pushyaDates.update((prev) => [...prev, created]);
+          return created;
         }),
         catchError(() => {
-          // Calculate 1-day reminder fire date fallback
-          const d = new Date(pushyaDate);
-          d.setDate(d.getDate() - 1);
-          const stage1FireDate = d.toISOString().split('T')[0];
           const localItem: PushyaSchedule = {
             pushyaDate,
-            stage1FireDate,
+            stage1FireDate: calculatePreviousDayIso(pushyaDate),
             stage2FireDate: pushyaDate,
             label: label || 'Pushya Session',
             isActive: true,
@@ -153,43 +150,28 @@ export class ReminderApiService {
       );
   }
 
-  /**
-   * Updates an existing Pushya date at a specific index or by date string and syncs with backend database.
-   */
   public updatePushyaDate(
     target: number | string,
     newDate: string,
     label?: string
   ): Observable<PushyaSchedule | null> {
     const currentList = this.pushyaDates();
-    let oldDate = '';
-    let index = -1;
-
-    if (typeof target === 'number') {
-      index = target;
-      oldDate = currentList[target]?.pushyaDate || '';
-    } else {
-      oldDate = target;
-      index = currentList.findIndex((p) => p.pushyaDate === target);
-    }
-
-    const d = new Date(newDate);
-    d.setDate(d.getDate() - 1);
-    const stage1FireDate = d.toISOString().split('T')[0];
+    const index =
+      typeof target === 'number' ? target : currentList.findIndex((p) => p.pushyaDate === target);
+    const oldDate =
+      typeof target === 'number' ? currentList[target]?.pushyaDate || '' : target;
 
     const updatedItem: PushyaSchedule = {
       pushyaDate: newDate,
-      stage1FireDate,
+      stage1FireDate: calculatePreviousDayIso(newDate),
       stage2FireDate: newDate,
       label: label || (index >= 0 ? currentList[index]?.label : undefined) || 'Pushya Session',
       isActive: true,
     };
 
-    // Optimistically replace old date with new date (preventing duplicate entries)
     this.pushyaDates.update((prev) => {
       const filtered = prev.filter((p) => p.pushyaDate !== oldDate && p.pushyaDate !== newDate);
-      const next = [...filtered, updatedItem].sort((a, b) => a.pushyaDate.localeCompare(b.pushyaDate));
-      return next;
+      return [...filtered, updatedItem].sort((a, b) => a.pushyaDate.localeCompare(b.pushyaDate));
     });
 
     const endpointUrl = oldDate
@@ -204,64 +186,32 @@ export class ReminderApiService {
         label: updatedItem.label,
       })
       .pipe(
-        map((res) => {
-          if (res && res.data) {
-            const updated = buildPushyaScheduleViewModel(res.data);
-            return updated;
-          }
-          return updatedItem;
-        }),
-        catchError((err) => {
-          console.warn(`⚠️ [ReminderApiService] PUT /api/reminders/pushya-dates fallback:`, err.message);
-          return of(updatedItem);
-        })
+        map((res) => (res?.data ? buildPushyaScheduleViewModel(res.data) : updatedItem)),
+        catchError(() => of(updatedItem))
       );
   }
 
-  /**
-   * Deletes a Pushya date session at a specific index or by date string and synchronizes with backend database.
-   */
   public deletePushyaDate(target: number | string): Observable<boolean> {
-    let dateToDelete = '';
     const currentList = this.pushyaDates();
+    const dateToDelete =
+      typeof target === 'number' ? currentList[target]?.pushyaDate || '' : target;
 
-    if (typeof target === 'number') {
-      dateToDelete = currentList[target]?.pushyaDate || '';
-    } else {
-      dateToDelete = target;
-    }
+    this.pushyaDates.update((prev) =>
+      typeof target === 'number'
+        ? prev.filter((_, i) => i !== target)
+        : prev.filter((s) => s.pushyaDate !== target)
+    );
 
-    // Optimistically update reactive signals
-    this.pushyaDates.update((prev) => {
-      if (typeof target === 'number') {
-        return prev.filter((_, i) => i !== target);
-      }
-      return prev.filter((s) => s.pushyaDate !== target);
-    });
-
-    if (!dateToDelete) {
-      return of(true);
-    }
+    if (!dateToDelete) return of(true);
 
     return this.http
       .delete<ApiResponse<boolean>>(`${this.apiUrl}/pushya-dates/${dateToDelete}`)
       .pipe(
-        map((res) => {
-          return res.success;
-        }),
-        catchError((err) => {
-          console.warn(
-            `⚠️ [ReminderApiService] DELETE /api/reminders/pushya-dates/${dateToDelete} fallback:`,
-            err.message
-          );
-          return of(true);
-        })
+        map((res) => res.success),
+        catchError(() => of(true))
       );
   }
 
-  /**
-   * Loads reminders for a specific Pushya date and stage.
-   */
   public loadReminders(pushyaDate?: string, stage?: ReminderStage): Observable<Reminder[]> {
     this.isLoading.set(true);
     let params = new HttpParams();
@@ -283,9 +233,6 @@ export class ReminderApiService {
     );
   }
 
-  /**
-   * Loads aggregated statistics from backend.
-   */
   public loadStatistics(): Observable<ReminderStats> {
     return this.http.get<ApiResponse<ReminderStatsDto>>(`${this.apiUrl}/statistics`).pipe(
       map((res) => {
@@ -296,15 +243,10 @@ export class ReminderApiService {
         }
         return this.statistics();
       }),
-      catchError(() => {
-        return of(this.statistics());
-      })
+      catchError(() => of(this.statistics()))
     );
   }
 
-  /**
-   * Updates status of a reminder (sent, delivered, read) via DTO builder.
-   */
   public updateReminderStatus(
     reminderId: string,
     status: ReminderStatus,
@@ -331,24 +273,90 @@ export class ReminderApiService {
       );
   }
 
-  /**
-   * Retrieves WhatsApp message templates for 3-days-before (Stage 1) and day-of (Stage 2).
-   */
   public loadWhatsAppTemplates(): Observable<WhatsAppTemplate[]> {
     return this.http.get<ApiResponse<WhatsAppTemplate[]>>(`${this.apiUrl}/whatsapp/templates`).pipe(
-      map((res) => res.data || []),
-      catchError(() => of([]))
+      map((res) => {
+        const list = res.data || [];
+        this.templates.set(list);
+        return list;
+      }),
+      catchError(() => of(this.templates()))
     );
   }
 
-  /**
-   * Previews WhatsApp message for a given patient and stage.
-   */
+  public createCustomTemplate(payload: {
+    name: string;
+    category: TemplateCategory;
+    content: string;
+    isDefault?: boolean;
+  }): Observable<WhatsAppTemplate | null> {
+    return this.http
+      .post<ApiResponse<WhatsAppTemplate>>(`${this.apiUrl}/whatsapp/templates`, payload)
+      .pipe(
+        map((res) => {
+          if (res.data) {
+            this.templates.update((prev) => {
+              const filtered = res.data.isDefault
+                ? prev.map((t) =>
+                    t.isCustom && t.category === payload.category ? { ...t, isDefault: false } : t
+                  )
+                : prev;
+              return [res.data, ...filtered];
+            });
+            return res.data;
+          }
+          return null;
+        }),
+        catchError(() => of(null))
+      );
+  }
+
+  public updateCustomTemplate(
+    id: string,
+    payload: Partial<{ name: string; category: TemplateCategory; content: string; isDefault: boolean }>
+  ): Observable<WhatsAppTemplate | null> {
+    return this.http
+      .put<ApiResponse<WhatsAppTemplate>>(`${this.apiUrl}/whatsapp/templates/${id}`, payload)
+      .pipe(
+        map((res) => {
+          if (res.data) {
+            this.templates.update((prev) =>
+              prev.map((t) => {
+                if (t.id === id) return res.data;
+                if (res.data.isDefault && t.isCustom && t.category === res.data.category) {
+                  return { ...t, isDefault: false };
+                }
+                return t;
+              })
+            );
+            return res.data;
+          }
+          return null;
+        }),
+        catchError(() => of(null))
+      );
+  }
+
+  public deleteCustomTemplate(id: string): Observable<boolean> {
+    return this.http
+      .delete<ApiResponse<boolean>>(`${this.apiUrl}/whatsapp/templates/${id}`)
+      .pipe(
+        map((res) => {
+          if (res.success) {
+            this.templates.update((prev) => prev.filter((t) => t.id !== id));
+          }
+          return res.success;
+        }),
+        catchError(() => of(false))
+      );
+  }
+
   public previewWhatsApp(
     patientName: string,
     phone: string,
     pushyaDate: string,
-    stage: ReminderStage
+    stage: ReminderStage,
+    options?: { templateId?: string; customTemplate?: string }
   ): Observable<WhatsAppPreview | null> {
     return this.http
       .post<ApiResponse<WhatsAppPreview>>(`${this.apiUrl}/whatsapp/preview`, {
@@ -356,6 +364,8 @@ export class ReminderApiService {
         phone,
         pushyaDate,
         stage,
+        templateId: options?.templateId,
+        customTemplate: options?.customTemplate,
       })
       .pipe(
         map((res) => res.data || null),
@@ -363,9 +373,90 @@ export class ReminderApiService {
       );
   }
 
-  /**
-   * Sends or updates a single WhatsApp reminder for a patient.
-   */
+  public sendThankYouForSession(
+    pushyaDate: string,
+    templateId?: string,
+    patientIds?: string[]
+  ): Observable<any> {
+    return this.http
+      .post<ApiResponse<any>>(`${this.apiUrl}/whatsapp/send-thank-you`, {
+        pushyaDate,
+        templateId,
+        patientIds,
+      })
+      .pipe(
+        map((res) => res.data),
+        catchError(() => of(null))
+      );
+  }
+
+  public loadCampaigns(): Observable<WhatsAppCampaign[]> {
+    return this.http.get<ApiResponse<WhatsAppCampaign[]>>(`${this.apiUrl}/campaigns`).pipe(
+      map((res) => {
+        const list = res.data || [];
+        this.campaigns.set(list);
+        return list;
+      }),
+      catchError(() => of(this.campaigns()))
+    );
+  }
+
+  public createCampaign(payload: {
+    name: string;
+    templateId?: string;
+    messageContent?: string;
+    audienceType: CampaignAudienceType;
+    pushyaDate?: string;
+    patientIds?: string[];
+    scheduledDate?: string;
+    sendNow?: boolean;
+  }): Observable<{ campaign: WhatsAppCampaign; dispatchResult?: CampaignDispatchResult } | null> {
+    return this.http
+      .post<ApiResponse<{ campaign: WhatsAppCampaign; dispatchResult?: CampaignDispatchResult }>>(
+        `${this.apiUrl}/campaigns`,
+        payload
+      )
+      .pipe(
+        map((res) => {
+          if (res.data?.campaign) {
+            this.campaigns.update((prev) => [res.data.campaign, ...prev]);
+            return res.data;
+          }
+          return null;
+        }),
+        catchError(() => of(null))
+      );
+  }
+
+  public sendCampaign(id: string): Observable<CampaignDispatchResult | null> {
+    return this.http
+      .post<ApiResponse<CampaignDispatchResult>>(`${this.apiUrl}/campaigns/${id}/send`, {})
+      .pipe(
+        map((res) => {
+          if (res.data?.campaign) {
+            this.campaigns.update((prev) =>
+              prev.map((c) => (c.id === id ? res.data.campaign : c))
+            );
+            return res.data;
+          }
+          return null;
+        }),
+        catchError(() => of(null))
+      );
+  }
+
+  public deleteCampaign(id: string): Observable<boolean> {
+    return this.http.delete<ApiResponse<boolean>>(`${this.apiUrl}/campaigns/${id}`).pipe(
+      map((res) => {
+        if (res.success) {
+          this.campaigns.update((prev) => prev.filter((c) => c.id !== id));
+        }
+        return res.success;
+      }),
+      catchError(() => of(false))
+    );
+  }
+
   public sendSingleWhatsApp(
     patientId: string,
     patientName: string,
@@ -389,9 +480,6 @@ export class ReminderApiService {
       );
   }
 
-  /**
-   * Triggers evaluation and dispatch of WhatsApp reminders due today.
-   */
   public triggerTodayWhatsApp(targetDate?: string): Observable<any> {
     return this.http
       .post<ApiResponse<any>>(`${this.apiUrl}/whatsapp/trigger-today`, { targetDate })
@@ -401,9 +489,6 @@ export class ReminderApiService {
       );
   }
 
-  /**
-   * Syncs reminders from patient roster for a specific Pushya date.
-   */
   public syncPatientsForPushya(pushyaDate: string): Observable<any> {
     return this.http
       .post<ApiResponse<any>>(`${this.apiUrl}/sync-patients`, { pushyaDate })
@@ -413,9 +498,6 @@ export class ReminderApiService {
       );
   }
 
-  /**
-   * Loads WhatsApp message audit logs.
-   */
   public loadWhatsAppLogs(reminderId?: string, limit: number = 50): Observable<any[]> {
     let params = new HttpParams().set('limit', limit.toString());
     if (reminderId) params = params.set('reminderId', reminderId);
@@ -428,9 +510,6 @@ export class ReminderApiService {
       );
   }
 
-  /**
-   * Loads the current 11:00 AM WhatsApp scheduler status from backend.
-   */
   public loadSchedulerStatus(): Observable<SchedulerStatus | null> {
     return this.http
       .get<ApiResponse<SchedulerStatus>>(`${this.apiUrl}/scheduler/status`)
@@ -446,9 +525,6 @@ export class ReminderApiService {
       );
   }
 
-  /**
-   * Triggers the scheduler evaluation manually for today (or a specific date).
-   */
   public triggerScheduler(targetDate?: string, force = true): Observable<any> {
     return this.http
       .post<ApiResponse<any>>(`${this.apiUrl}/scheduler/trigger`, { targetDate, force })
@@ -458,4 +534,3 @@ export class ReminderApiService {
       );
   }
 }
-

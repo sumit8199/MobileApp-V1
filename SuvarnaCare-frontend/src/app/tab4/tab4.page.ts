@@ -1,18 +1,14 @@
 import { Component, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import {
-  IonContent,
-  IonIcon,
-  AlertController,
-} from '@ionic/angular/standalone';
+import { IonContent, IonIcon, AlertController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
   logOutOutline,
   personCircleOutline,
-  swapHorizontalOutline,
   shieldCheckmarkOutline,
   mailOutline,
+  serverOutline,
 } from 'ionicons/icons';
 import { HeaderComponent } from '../shared/components/header/header.component';
 import { DoctorCardComponent } from './components/doctor-card/doctor-card.component';
@@ -20,7 +16,12 @@ import { ClinicInfoComponent } from './components/clinic-info/clinic-info.compon
 import { ThemeSelectorComponent } from './components/theme-selector/theme-selector.component';
 import { AppInfoComponent } from './components/app-info/app-info.component';
 import { ScheduleSectionComponent } from './components/schedule-section/schedule-section.component';
-import { PatientApiService, ReminderApiService, AuthService } from '@core/services';
+import {
+  PatientApiService,
+  ReminderApiService,
+  AuthService,
+  SqlConnectionService,
+} from '@core/services';
 
 @Component({
   selector: 'app-tab4',
@@ -43,13 +44,14 @@ import { PatientApiService, ReminderApiService, AuthService } from '@core/servic
 export class Tab4Page implements OnInit {
   private patientApiService = inject(PatientApiService);
   private reminderApiService = inject(ReminderApiService);
+  private sqlConnectionService = inject(SqlConnectionService);
   public authService = inject(AuthService);
   private alertCtrl = inject(AlertController);
 
   public patients = this.patientApiService.patients;
   public pushyaDatesList = this.reminderApiService.pushyaDates;
+  public dbStatus = this.sqlConnectionService.connectionStatus;
 
-  // Reactively resolve doctor info from active authenticated user session
   public doctor = computed(() => {
     const user = this.authService.currentUser();
     if (user) {
@@ -74,49 +76,48 @@ export class Tab4Page implements OnInit {
     };
   });
 
-  public statistics = computed(() => [
-    { label: 'Patients', value: Math.max(215, this.patients().length).toString(), icon: 'people-outline' },
-    { label: 'Sessions', value: Math.max(26, this.pushyaDatesList().length).toString(), icon: 'calendar-outline' },
-    { label: 'Practice', value: '12', icon: 'medal-outline', gold: true },
-  ]);
+  public statistics = computed(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const totalPatients = this.patientApiService.totalPatients() || this.patients().length;
+    const totalSessions = this.pushyaDatesList().length;
+    const upcomingCount = this.pushyaDatesList().filter((p) => new Date(p.pushyaDate) >= today).length;
 
-  public pushyaDates = computed(() =>
-    this.pushyaDatesList().map((p) => p.pushyaDate)
-  );
+    return [
+      { label: 'Patients', value: totalPatients.toString(), icon: 'people-outline' },
+      { label: 'Sessions', value: totalSessions.toString(), icon: 'calendar-outline' },
+      { label: 'Upcoming', value: upcomingCount.toString(), icon: 'medal-outline', gold: true },
+    ];
+  });
 
   constructor() {
     addIcons({
       logOutOutline,
       personCircleOutline,
-      swapHorizontalOutline,
       shieldCheckmarkOutline,
       mailOutline,
+      serverOutline,
     });
   }
 
   ngOnInit(): void {
     this.patientApiService.loadPatients().subscribe();
     this.reminderApiService.loadPushyaDates().subscribe();
+    this.sqlConnectionService.checkConnections().subscribe();
   }
 
   async confirmLogout(): Promise<void> {
     const alert = await this.alertCtrl.create({
       header: 'Sign Out',
       subHeader: 'Are you sure you want to sign out?',
-      message: 'Your local patient records and schedules will remain securely saved on this device.',
+      message: 'Your clinic records and schedules remain saved.',
       buttons: [
-        {
-          text: 'Cancel',
-          role: 'cancel',
-          cssClass: 'alert-btn-cancel',
-        },
+        { text: 'Cancel', role: 'cancel', cssClass: 'alert-btn-cancel' },
         {
           text: 'Sign Out',
           role: 'destructive',
           cssClass: 'alert-btn-logout',
-          handler: () => {
-            this.authService.logout();
-          },
+          handler: () => this.authService.logout(),
         },
       ],
     });

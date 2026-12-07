@@ -1,18 +1,20 @@
-import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
-import { catchError, throwError } from 'rxjs';
+import { ApiLoggerService } from '../services/api-logger.service';
+import { catchError, tap, throwError } from 'rxjs';
 
 /**
  * Angular HTTP Request Interceptor for SuvarnaCare API calls.
- * Automatically attaches Bearer JWT authorization headers from AuthService session,
- * sets standard content headers, and handles 401 Unauthorized responses.
+ * Attaches Bearer JWT authorization headers and logs request status and latency.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
+  const apiLogger = inject(ApiLoggerService);
   const token = authService.getToken();
+  const startedAt = Date.now();
 
-  let headers: Record<string, string> = {
+  const headers: Record<string, string> = {
     Accept: 'application/json',
   };
 
@@ -25,10 +27,24 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   });
 
   return next(authReq).pipe(
-    catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
-        console.warn('⚠️ [AuthInterceptor] 401 Unauthorized received. Session expired or token invalid.');
+    tap((event) => {
+      if (event instanceof HttpResponse) {
+        apiLogger.logApiSuccess(
+          req.method,
+          req.urlWithParams,
+          event.status,
+          Date.now() - startedAt
+        );
       }
+    }),
+    catchError((error: HttpErrorResponse) => {
+      apiLogger.logApiError(
+        req.method,
+        req.urlWithParams,
+        error.status,
+        Date.now() - startedAt,
+        error.message
+      );
       return throwError(() => error);
     })
   );

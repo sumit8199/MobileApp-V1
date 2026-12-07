@@ -2,39 +2,64 @@
 
 <ion-content>
   <div class="dashboard">
+    <section class="session-banner" aria-label="Upcoming Pushya Nakshatra session">
+      <div class="banner-main">
+        <span class="banner-eyebrow">Upcoming Session</span>
+        <h2 class="banner-title">{{ upcomingLabel() }}</h2>
+        <p class="banner-meta">
+          Session: <strong class="tabular-nums">{{ nextSessionDisplay() }}</strong>
+          <span aria-hidden="true">·</span>
+          Reminder fires <strong class="tabular-nums">{{ reminderDateDisplay() }}</strong>
+        </p>
+      </div>
+
+      <div class="banner-countdown">
+        <span class="countdown-value tabular-nums">{{ daysToPushya() }}</span>
+        <span class="countdown-unit">{{ daysToPushya() === 'Today' ? 'Session' : 'Days Left' }}</span>
+      </div>
+    </section>
+
     <div class="card-grid">
-      <app-card [icon]="peopleOutline" label="Total Patients" [value]="patients().length.toString()">
-      </app-card>
+      <app-card
+        [icon]="peopleOutline"
+        label="Enrolled Patients"
+        [value]="totalPatientsDisplay()"
+      ></app-card>
 
       <app-card
         [icon]="starOutline"
         label="Days to Pushya"
         [value]="daysToPushya()"
         [gold]="true"
-      >
-      </app-card>
+      ></app-card>
 
-      <app-card [icon]="checkmarkDoneOutline" label="Messages Read" [value]="messagesReadDisplay()">
-      </app-card>
+      <app-card
+        [icon]="checkmarkDoneOutline"
+        label="Messages Read"
+        [value]="messagesReadDisplay()"
+      ></app-card>
 
       <app-card
         [icon]="calendarClearOutline"
         label="Next Session"
         [value]="nextSessionDisplay()"
-      >
-      </app-card>
+      ></app-card>
     </div>
-    
-    <!-- Deferrable View: Lazy loads schedule lists on idle -->
+
     @defer (on idle) {
       <app-schedule-section
         [stage]="1"
-        label="WhatsApp Reminder · 1 Day Before"
+        label="WhatsApp Dispatch Queue · 1 Day Prior"
         [fireDate]="stage1Date()"
         [pushyaDate]="nextPushya()"
         [patients]="patients()"
-      >
-      </app-schedule-section>
+      ></app-schedule-section>
+
+      <app-whatsapp-studio
+        [patients]="patients()"
+        [pushyaDates]="pushyaDates()"
+        [activePushyaDate]="nextPushya()"
+      ></app-whatsapp-studio>
     }
   </div>
 </ion-content>

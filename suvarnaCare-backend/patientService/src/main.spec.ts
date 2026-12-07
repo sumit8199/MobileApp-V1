@@ -1,34 +1,33 @@
-/**
- * This is a sample test suite.
- * Replace this with your implementation.
- */
+import SuperTest from 'supertest';
+import app from './app.js';
+import { signJwtToken, verifyJwtToken } from './middlewares/auth.middleware.js';
 
-import { spawn } from 'child_process'
-import SuperTest from 'supertest'
-import Path, { dirname } from 'path'
-import { fileURLToPath } from 'url'
-import main from './main.js'
+describe('PatientService App & Security', () => {
+  it('should return 200 UP on GET /health and GET /api/v1/health', async () => {
+    const res1 = await SuperTest(app).get('/health');
+    expect(res1.status).toBe(200);
+    expect(res1.body.service).toBe('PatientService');
+    expect(res1.body.status).toBe('UP');
+    expect(res1.headers['x-request-id']).toBeDefined();
+    expect(res1.headers['x-content-type-options']).toBe('nosniff');
 
-describe('Example Test', function () {
-  it('should GET / with 200 OK', function () {
-    return SuperTest(main(0))
-      .get('/')
-      .expect(response => {
-        expect(response.status).toEqual(200)
-        expect(response.text).toEqual('Olá, Hola, Hello!')
-      })
-  })
+    const res2 = await SuperTest(app).get('/api/v1/health');
+    expect(res2.status).toBe(200);
+    expect(res2.body.status).toBe('UP');
+  });
 
-  it('should init without errors', async function () {
-    process.env.PORT = '0'
+  it('should reject unauthenticated requests to /api/patients with 401', async () => {
+    const res = await SuperTest(app).get('/api/patients');
+    expect(res.status).toBe(401);
+    expect(res.body.success).toBe(false);
+  });
 
-    const dir = dirname(fileURLToPath(import.meta.url))
-    const index = Path.resolve(dir, 'index.ts')
-    const tsNodeExe = process.platform === 'win32' ? './node_modules/.bin/ts-node.cmd' : './node_modules/.bin/ts-node'
-    const proc = await spawn(tsNodeExe, [index])
+  it('should reject forged or tampered JWT signatures', () => {
+    const token = signJwtToken({ id: 'usr_demo_001', role: 'doctor' });
+    const [header, payload] = token.split('.');
+    const forged = `${header}.${payload}.invalidsignature`;
 
-    expect(proc.pid).toBeDefined()
-
-    process.kill(proc.pid || 0, 'SIGTERM')
-  })
-})
+    expect(verifyJwtToken(token).valid).toBe(true);
+    expect(verifyJwtToken(forged).valid).toBe(false);
+  });
+});

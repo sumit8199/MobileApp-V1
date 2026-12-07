@@ -1,49 +1,87 @@
 /**
- * Ionic Theme & Design System Variables
- * SuvarnaCare Ayurvedic Gold & Emerald Green Theme
+ * SuvarnaCare Design Tokens
+ * Clinical Ayurvedic Emerald & Antique Gold System
  */
 
 :root {
-  /* Light Mode Base */
-  --app-bg: #f8faf9;
+  /* Typography */
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-heading: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Spacing & Radius Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* Light Surfaces */
+  --app-bg: #f5f6f2;
   --card-bg: #ffffff;
-  --card-bg-elevated: #fbfdfc;
-  --card-border: rgba(26, 67, 41, 0.09);
-  --card-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+  --card-bg-elevated: #f9faf7;
+  --card-border: rgba(22, 59, 36, 0.1);
+  --card-border-strong: rgba(22, 59, 36, 0.18);
+  --card-shadow: 0 1px 2px rgba(16, 40, 25, 0.04), 0 4px 12px rgba(16, 40, 25, 0.03);
 
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #9ca3af;
+  /* Light Text (WCAG AA >= 4.5:1) */
+  --text-primary: #111c16;
+  --text-secondary: #3f5046;
+  --text-muted: #5c6e63;
 
-  --brand-green: #1a4329;
-  --brand-green-dark: #112e1c;
-  --brand-green-light: #2d6a4f;
-  --brand-green-bg: #eaf5ed;
-  --brand-green-text: #1a4329;
+  /* Brand Palette */
+  --brand-green: #184228;
+  --brand-green-dark: #102c1b;
+  --brand-green-light: #27633f;
+  --brand-green-bg: #eaf3ed;
+  --brand-green-text: #163b24;
 
-  --brand-gold: #c8a13b;
-  --brand-gold-light: #dfb956;
-  --brand-gold-bg: #fdfaf2;
-  --brand-gold-text: #9a7a00;
+  --brand-gold: #b58927;
+  --brand-gold-light: #d4ac4e;
+  --brand-gold-bg: #fbf6e8;
+  --brand-gold-text: #745510;
+  --brand-gold-border: rgba(181, 137, 39, 0.32);
 
+  /* Semantic Status Tokens */
+  --status-success-bg: #ecfdf5;
+  --status-success-text: #166534;
+  --status-success-border: #a7f3d0;
+  --status-warning-bg: #fff7ed;
+  --status-warning-text: #9a3412;
+  --status-warning-border: #fed7aa;
+  --status-info-bg: #eff6ff;
+  --status-info-text: #1d4ed8;
+  --status-info-border: #bfdbfe;
+  --status-danger-bg: #fef2f2;
+  --status-danger-text: #b91c1c;
+  --status-danger-border: #fecaca;
+  --status-neutral-bg: #f1f5f2;
+  --status-neutral-text: #47554d;
+  --status-neutral-border: #dce3de;
+
+  /* Inputs & Navigation */
   --input-bg: #ffffff;
-  --input-border: #e2e8f0;
-  --input-text: #111827;
+  --input-border: #d5ddd7;
+  --input-text: #111c16;
 
   --tab-bar-bg: #ffffff;
-  --tab-bar-border: rgba(0, 0, 0, 0.06);
-  --tab-bar-color: #64748b;
-  --tab-bar-color-selected: #1a4329;
+  --tab-bar-border: rgba(22, 59, 36, 0.1);
+  --tab-bar-color: #5c6e63;
+  --tab-bar-color-selected: #184228;
 
-  /* Ionic Primary Color Brand Tokens */
-  --ion-color-primary: #1a4329;
-  --ion-color-primary-rgb: 26, 67, 41;
+  /* Ionic System Tokens */
+  --ion-color-primary: #184228;
+  --ion-color-primary-rgb: 24, 66, 40;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #112e1c;
-  --ion-color-primary-tint: #2d6a4f;
+  --ion-color-primary-shade: #102c1b;
+  --ion-color-primary-tint: #27633f;
 
-  /* Ionic system tokens */
   --ion-background-color: var(--app-bg);
   --ion-text-color: var(--text-primary);
   --ion-card-background: var(--card-bg);
@@ -56,54 +94,68 @@
 body.ion-palette-dark,
 .ion-palette-dark,
 [data-theme="dark"] {
-  /* Dark Mode Ayurvedic Emerald & Gold Theme */
-  --app-bg: #101612;
-  --card-bg: #18221b;
-  --card-bg-elevated: #212d24;
-  --card-border: rgba(200, 161, 59, 0.18);
-  --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --app-bg: #0e1410;
+  --card-bg: #151e18;
+  --card-bg-elevated: #1b261f;
+  --card-border: rgba(255, 255, 255, 0.09);
+  --card-border-strong: rgba(218, 179, 86, 0.28);
+  --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 
-  --text-primary: #f3f4f6;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-primary: #f1f5f2;
+  --text-secondary: #c3d0c7;
+  --text-muted: #8fa195;
 
-  --brand-green: #2d6a4f;
-  --brand-green-dark: #143324;
-  --brand-green-light: #40916c;
-  --brand-green-bg: rgba(45, 106, 79, 0.25);
-  --brand-green-text: #6ee7b7;
+  --brand-green: #2a6946;
+  --brand-green-dark: #132e1e;
+  --brand-green-light: #3b865d;
+  --brand-green-bg: rgba(42, 105, 70, 0.24);
+  --brand-green-text: #7de2ad;
 
-  --brand-gold: #dfb956;
-  --brand-gold-light: #f3d47d;
-  --brand-gold-bg: rgba(200, 161, 59, 0.15);
-  --brand-gold-text: #dfb956;
+  --brand-gold: #dab356;
+  --brand-gold-light: #edd082;
+  --brand-gold-bg: rgba(218, 179, 86, 0.14);
+  --brand-gold-text: #ecd082;
+  --brand-gold-border: rgba(218, 179, 86, 0.35);
 
-  --input-bg: #1e2920;
-  --input-border: #2d3e30;
-  --input-text: #f3f4f6;
+  --status-success-bg: rgba(16, 185, 129, 0.16);
+  --status-success-text: #6ee7b7;
+  --status-success-border: rgba(52, 211, 153, 0.32);
+  --status-warning-bg: rgba(234, 88, 12, 0.16);
+  --status-warning-text: #fdba74;
+  --status-warning-border: rgba(251, 146, 60, 0.32);
+  --status-info-bg: rgba(59, 130, 246, 0.16);
+  --status-info-text: #93c5fd;
+  --status-info-border: rgba(96, 165, 250, 0.32);
+  --status-danger-bg: rgba(239, 68, 68, 0.16);
+  --status-danger-text: #fca5a5;
+  --status-danger-border: rgba(248, 113, 113, 0.35);
+  --status-neutral-bg: rgba(255, 255, 255, 0.06);
+  --status-neutral-text: #a9b8ae;
+  --status-neutral-border: rgba(255, 255, 255, 0.12);
 
-  --tab-bar-bg: #141c16;
+  --input-bg: #1b261f;
+  --input-border: rgba(255, 255, 255, 0.14);
+  --input-text: #f1f5f2;
+
+  --tab-bar-bg: #131b15;
   --tab-bar-border: rgba(255, 255, 255, 0.08);
-  --tab-bar-color: #94a3b8;
-  --tab-bar-color-selected: #dfb956;
+  --tab-bar-color: #8fa195;
+  --tab-bar-color-selected: #dab356;
 
-  /* Ionic Palette Overrides in Dark Mode */
-  --ion-color-primary: #2d6a4f;
-  --ion-color-primary-rgb: 45, 106, 79;
+  --ion-color-primary: #2a6946;
+  --ion-color-primary-rgb: 42, 105, 70;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #143324;
-  --ion-color-primary-tint: #40916c;
+  --ion-color-primary-shade: #132e1e;
+  --ion-color-primary-tint: #3b865d;
 
-  --ion-background-color: #101612;
-  --ion-background-color-rgb: 16, 22, 18;
-  --ion-text-color: #f3f4f6;
-  --ion-text-color-rgb: 243, 244, 246;
-
-  --ion-card-background: #18221b;
-  --ion-item-background: #18221b;
-  --ion-toolbar-background: #141c16;
-  --ion-tab-bar-background: #141c16;
+  --ion-background-color: #0e1410;
+  --ion-background-color-rgb: 14, 20, 16;
+  --ion-text-color: #f1f5f2;
+  --ion-text-color-rgb: 241, 245, 242;
+  --ion-card-background: #151e18;
+  --ion-item-background: #151e18;
+  --ion-toolbar-background: #131b15;
+  --ion-tab-bar-background: #131b15;
   --ion-border-color: rgba(255, 255, 255, 0.08);
 }
-

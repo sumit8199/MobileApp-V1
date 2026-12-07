@@ -21,11 +21,7 @@ import {
   lockClosedOutline,
   eyeOutline,
   eyeOffOutline,
-  logInOutline,
   personAddOutline,
-  shieldCheckmarkOutline,
-  sparklesOutline,
-  medkitOutline,
   checkmarkCircleOutline,
   arrowForwardOutline,
   alertCircleOutline,
@@ -66,11 +62,7 @@ export class LoginPage implements OnInit {
       lockClosedOutline,
       eyeOutline,
       eyeOffOutline,
-      logInOutline,
       personAddOutline,
-      shieldCheckmarkOutline,
-      sparklesOutline,
-      medkitOutline,
       checkmarkCircleOutline,
       arrowForwardOutline,
       alertCircleOutline,
@@ -120,36 +112,37 @@ export class LoginPage implements OnInit {
 
     const formValues = this.loginForm.value;
 
-    this.authService.login({
-      emailOrPhone: formValues.emailOrPhone,
-      password: formValues.password,
-      rememberMe: formValues.rememberMe,
-    }).subscribe({
-      next: async (res) => {
-        this.isSubmitting.set(false);
-        if (res.success) {
-          const displayName = res.user?.name || res.user?.email || 'Doctor';
-          this.successMessage.set(`Welcome, ${displayName}!`);
-          
-          const toast = await this.toastCtrl.create({
-            message: `Welcome back, ${displayName}`,
-            duration: 2000,
-            color: 'success',
-            position: 'top',
-            icon: 'checkmark-circle-outline',
-          });
-          await toast.present();
+    this.authService
+      .login({
+        emailOrPhone: formValues.emailOrPhone,
+        password: formValues.password,
+        rememberMe: formValues.rememberMe,
+      })
+      .subscribe({
+        next: async (res) => {
+          this.isSubmitting.set(false);
+          if (res.success) {
+            const displayName = res.user?.name || res.user?.email || 'Doctor';
+            this.successMessage.set(`Welcome, ${displayName}.`);
 
-          this.router.navigate(['/tabs/tab1'], { replaceUrl: true });
-        } else {
-          this.errorMessage.set(res.message || 'Login failed. Please check your credentials.');
-        }
-      },
-      error: (err) => {
-        this.isSubmitting.set(false);
-        this.errorMessage.set('An unexpected error occurred. Please try again.');
-        console.error('Login error', err);
-      },
-    });
+            const toast = await this.toastCtrl.create({
+              message: `Welcome back, ${displayName}`,
+              duration: 2000,
+              color: 'success',
+              position: 'top',
+              icon: 'checkmark-circle-outline',
+            });
+            await toast.present();
+
+            this.router.navigate(['/tabs/tab1'], { replaceUrl: true });
+          } else {
+            this.errorMessage.set(res.message || 'Login failed. Please check your credentials.');
+          }
+        },
+        error: () => {
+          this.isSubmitting.set(false);
+          this.errorMessage.set('Unable to complete sign in. Please try again.');
+        },
+      });
   }
 }

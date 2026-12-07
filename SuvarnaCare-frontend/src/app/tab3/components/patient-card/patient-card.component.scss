@@ -1,45 +1,35 @@
-// Style Tokens matching your design system
-$green-brand: #1a4329;
-$green-light: #e8f5e9;
-$gold-brand: #d4af37;
-$border-color: rgba(26, 67, 41, 0.08);
-$text-gray: #9ca3af;
-$whatsapp-green: #25d366;
-$bg-light-gray: #f3f4f6;
-
 :host {
   display: block;
   width: 100%;
 }
 
 .patient-card-container {
-  background-color: #ffffff;
-  border: 1px solid $border-color;
-  border-radius: 16px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.01);
+  box-shadow: var(--card-shadow);
 
-  // Clickable Primary Header Area
   .card-trigger-panel {
     width: 100%;
+    min-height: 64px;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 12px 16px;
     background: transparent;
     border: none;
-    outline: none;
     text-align: left;
     cursor: pointer;
 
     .avatar-mock-circle {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background-color: $green-light;
-      color: $green-brand;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background-color: var(--brand-green-bg);
+      color: var(--brand-green-text);
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -50,137 +40,111 @@ $bg-light-gray: #f3f4f6;
     .meta-profile-summary {
       flex: 1;
       min-width: 0;
-      
+
       .patient-name {
-        font-size: 14px;
+        font-size: 14.5px;
         font-weight: 700;
         margin: 0;
-        color: $green-brand;
+        color: var(--text-primary);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      
+
       .patient-details {
-        font-size: 11px;
-        color: $text-gray;
-        margin: 2px 0 0 0;
+        font-size: 12px;
+        color: var(--text-muted);
+        margin: 2px 0 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
     }
 
-    // Attendance Status Pill
     .attendance-pill {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 4px;
       padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
       font-weight: 600;
-      background-color: #f1f5f9;
-      color: #64748b;
-      border: 1px solid #e2e8f0;
+      background-color: var(--status-neutral-bg);
+      color: var(--status-neutral-text);
+      border: 1px solid var(--status-neutral-border);
       flex-shrink: 0;
-      transition: all 0.2s ease;
 
       ion-icon {
         font-size: 13px;
       }
 
       &.visited {
-        background-color: #dcfce7;
-        color: #15803d;
-        border-color: #bbf7d0;
-
-        ion-icon {
-          color: #16a34a;
-        }
+        background-color: var(--status-success-bg);
+        color: var(--status-success-text);
+        border-color: var(--status-success-border);
       }
     }
 
     .chevron-arrow {
       font-size: 16px;
-      color: $text-gray;
+      color: var(--text-muted);
       transition: transform 0.2s ease;
       flex-shrink: 0;
-      
-      &.rotated { 
-        transform: rotate(90deg); 
+
+      &.rotated {
+        transform: rotate(90deg);
       }
-    }
-    
-    &:active {
-      background-color: rgba($green-light, 0.3);
     }
   }
 
-  // Collapsible Information Drawer Element
   .drawer-expanded-content {
-    border-top: 1px solid rgba(26, 67, 41, 0.06);
-    background-color: #fafbfc;
+    border-top: 1px solid var(--card-border);
+    background-color: var(--card-bg-elevated);
 
-    // Patient Actions Bar (Edit & Delete)
     .card-action-bar {
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
-      padding: 10px 16px 4px 16px;
+      padding: 12px 16px 4px;
 
       .card-action-btn {
+        min-height: 36px;
         display: inline-flex;
         align-items: center;
         gap: 5px;
         padding: 6px 12px;
-        border-radius: 8px;
-        font-size: 11.5px;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
         font-weight: 600;
         cursor: pointer;
         border: 1px solid transparent;
-        transition: all 0.2s ease;
 
         ion-icon {
           font-size: 14px;
         }
 
         &.edit-action-btn {
-          background-color: rgba(200, 161, 59, 0.12);
-          color: #9a7a00;
-          border-color: rgba(200, 161, 59, 0.3);
-
-          &:hover {
-            background-color: rgba(200, 161, 59, 0.22);
-          }
+          background-color: var(--brand-gold-bg);
+          color: var(--brand-gold-text);
+          border-color: var(--brand-gold-border);
         }
 
         &.delete-action-btn {
-          background-color: #fef2f2;
-          color: #ef4444;
-          border-color: #fecaca;
-
-          &:hover:not(:disabled) {
-            background-color: #fee2e2;
-            color: #dc2626;
-          }
+          background-color: var(--status-danger-bg);
+          color: var(--status-danger-text);
+          border-color: var(--status-danger-border);
 
           &:disabled {
             opacity: 0.5;
             cursor: not-allowed;
           }
         }
-
-        &:active {
-          transform: scale(0.97);
-        }
       }
     }
-    
-    // Core details layout grid
+
     .info-details-grid {
-      padding: 14px 16px 10px 16px;
+      padding: 12px 16px;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px 16px;
@@ -190,104 +154,85 @@ $bg-light-gray: #f3f4f6;
         flex-direction: column;
 
         label {
-          font-size: 10px;
+          font-size: 10.5px;
           font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: 0.025em;
-          color: $text-gray;
+          letter-spacing: 0.04em;
+          color: var(--text-muted);
         }
-        
+
         p {
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 600;
-          margin: 3px 0 0 0;
-          color: $green-brand;
+          margin: 2px 0 0;
+          color: var(--text-primary);
         }
       }
     }
 
-    // Historical Logs Nested Layout
     .history-log-timeline {
-      padding: 0 16px 16px 16px;
-      margin-top: 6px;
+      padding: 0 16px 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
 
       .timeline-title {
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.12em;
-        margin: 0 0 2px 0;
-        color: $text-gray;
+        letter-spacing: 0.06em;
+        margin: 0;
+        color: var(--text-muted);
       }
 
       .history-nested-row-item {
-        border: 1px solid rgba(26, 67, 41, 0.08);
-        border-radius: 12px;
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius-md);
         overflow: hidden;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.01);
 
         .history-item-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
           padding: 8px 12px;
-          background-color: rgba($gold-brand, 0.07);
-
-          &.is-visited {
-            background-color: #dcfce7;
-            
-            .time-label-stack {
-              ion-icon { color: #16a34a; }
-              .date-text { color: #15803d; }
-            }
-            .status-marker { 
-              color: #15803d;
-              font-weight: 700;
-            }
-          }
-
-          &.is-past {
-            background-color: $green-light;
-            
-            .time-label-stack {
-              ion-icon { color: $green-brand; }
-              .date-text { color: $green-brand; }
-            }
-            .status-marker { 
-              color: $green-brand; 
-              opacity: 0.7;
-            }
-          }
+          background-color: var(--brand-gold-bg);
 
           .time-label-stack {
             display: flex;
             align-items: center;
             gap: 6px;
-            
-            ion-icon { 
-              font-size: 13px; 
-              color: $gold-brand; 
+            color: var(--brand-gold-text);
+
+            ion-icon {
+              font-size: 13px;
             }
-            .date-text { 
-              font-size: 11px; 
-              font-weight: 700; 
-              color: #9a7a00; 
+
+            .date-text {
+              font-size: 12px;
+              font-weight: 700;
             }
           }
-          
-          .status-marker { 
-            font-size: 9px; 
-            font-weight: 600; 
-            text-transform: uppercase; 
-            color: #9a7a00; 
-            letter-spacing: 0.02em;
 
-            &.visited {
-              color: #15803d;
-              font-weight: 700;
+          .status-marker {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--brand-gold-text);
+          }
+
+          &.is-visited {
+            background-color: var(--status-success-bg);
+            .time-label-stack,
+            .status-marker {
+              color: var(--status-success-text);
+            }
+          }
+
+          &.is-past {
+            background-color: var(--status-neutral-bg);
+            .time-label-stack,
+            .status-marker {
+              color: var(--status-neutral-text);
             }
           }
         }
@@ -295,7 +240,7 @@ $bg-light-gray: #f3f4f6;
         .history-item-body {
           display: flex;
           padding: 10px 12px;
-          background-color: #ffffff;
+          background-color: var(--card-bg);
           align-items: center;
           justify-content: space-between;
           gap: 12px;
@@ -304,185 +249,39 @@ $bg-light-gray: #f3f4f6;
             flex: 1;
 
             .attendance-status-text {
-              font-size: 12px;
+              font-size: 12.5px;
               font-weight: 600;
-              color: #64748b;
+              color: var(--text-secondary);
               margin: 0;
 
               &.is-visited {
-                color: #15803d;
+                color: var(--status-success-text);
               }
             }
           }
 
           .visit-toggle-btn {
+            min-height: 36px;
             display: inline-flex;
             align-items: center;
             gap: 5px;
             padding: 6px 12px;
-            border-radius: 8px;
-            font-size: 11px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
             font-weight: 700;
             cursor: pointer;
-            border: 1px solid $green-brand;
-            background-color: #ffffff;
-            color: $green-brand;
-            transition: all 0.2s ease;
+            border: 1px solid var(--brand-green);
+            background-color: var(--card-bg);
+            color: var(--brand-green-text);
 
             ion-icon {
-              font-size: 13px;
-            }
-
-            &:hover {
-              background-color: $green-light;
+              font-size: 14px;
             }
 
             &.visited {
-              background-color: #16a34a;
+              background-color: var(--brand-green);
               color: #ffffff;
-              border-color: #16a34a;
-
-              &:hover {
-                background-color: #15803d;
-              }
-            }
-
-            &:active {
-              transform: scale(0.97);
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-:host-context(.ion-palette-dark) {
-  .patient-card-container {
-
-    background-color: #18221b;
-    border-color: rgba(255, 255, 255, 0.08);
-
-    .card-trigger-panel {
-      .avatar-mock-circle {
-        background-color: rgba(45, 106, 79, 0.35);
-        color: #34d399;
-      }
-
-      .meta-profile-summary .patient-name {
-        color: #f3f4f6;
-      }
-
-      .meta-profile-summary .patient-details {
-        color: #94a3b8;
-      }
-
-      .attendance-pill {
-        background-color: #1e2920;
-        color: #94a3b8;
-        border-color: rgba(255, 255, 255, 0.08);
-
-        &.visited {
-          background-color: rgba(16, 185, 129, 0.2);
-          color: #6ee7b7;
-          border-color: rgba(52, 211, 153, 0.35);
-          ion-icon {
-            color: #34d399;
-          }
-        }
-      }
-    }
-
-    .drawer-expanded-content {
-      background-color: #141c16;
-      border-top-color: rgba(255, 255, 255, 0.08);
-
-      .card-action-bar {
-        .card-action-btn {
-          &.edit-action-btn {
-            background-color: rgba(223, 185, 86, 0.15);
-            color: #f3d47d;
-            border-color: rgba(223, 185, 86, 0.35);
-
-            &:hover {
-              background-color: rgba(223, 185, 86, 0.25);
-            }
-          }
-
-          &.delete-action-btn {
-            background-color: rgba(239, 68, 68, 0.15);
-            color: #fca5a5;
-            border-color: rgba(239, 68, 68, 0.35);
-
-            &:hover:not(:disabled) {
-              background-color: rgba(239, 68, 68, 0.25);
-              color: #f87171;
-            }
-          }
-        }
-      }
-
-      .info-details-grid .grid-cell {
-        label {
-          color: #94a3b8;
-        }
-        p {
-          color: #6ee7b7;
-        }
-      }
-
-      .history-log-timeline .history-nested-row-item {
-        border-color: rgba(255, 255, 255, 0.08);
-
-        .history-item-header {
-          background-color: rgba(223, 185, 86, 0.12);
-
-          .time-label-stack ion-icon, .time-label-stack .date-text {
-            color: #dfb956;
-          }
-          .status-marker {
-            color: #dfb956;
-          }
-
-          &.is-visited {
-            background-color: rgba(16, 185, 129, 0.2);
-            .time-label-stack ion-icon, .time-label-stack .date-text, .status-marker {
-              color: #6ee7b7;
-            }
-          }
-
-          &.is-past {
-            background-color: rgba(45, 106, 79, 0.25);
-            .time-label-stack ion-icon, .time-label-stack .date-text, .status-marker {
-              color: #34d399;
-            }
-          }
-        }
-
-        .history-item-body {
-          background-color: #18221b;
-
-          .attendance-info .attendance-status-text {
-            color: #94a3b8;
-            &.is-visited {
-              color: #6ee7b7;
-            }
-          }
-
-          .visit-toggle-btn {
-            background-color: #1e2920;
-            border-color: rgba(255, 255, 255, 0.15);
-            color: #cbd5e1;
-
-            &:hover {
-              background-color: #27372b;
-              border-color: #dfb956;
-            }
-
-            &.visited {
-              background-color: #16a34a;
-              color: #ffffff;
-              border-color: #16a34a;
+              border-color: var(--brand-green);
             }
           }
         }

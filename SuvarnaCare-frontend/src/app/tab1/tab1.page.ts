@@ -1,22 +1,15 @@
-import { Component, OnInit, inject, computed, signal } from '@angular/core';
-import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonContent,
-  ViewWillEnter,
-} from '@ionic/angular/standalone';
-import { CardComponent } from './components/card/card.component';
+import { Component, OnInit, inject, computed } from '@angular/core';
+import { IonContent, ViewWillEnter } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
   peopleOutline,
   starOutline,
   calendarClearOutline,
   checkmarkDoneOutline,
-  leafOutline,
-  notificationsOutline,
 } from 'ionicons/icons';
+import { CardComponent } from './components/card/card.component';
 import { ScheduleSectionComponent } from './components/schedule-section/schedule-section.component';
+import { WhatsappStudioComponent } from './components/whatsapp-studio/whatsapp-studio.component';
 import { HeaderComponent } from '../shared/components/header/header.component';
 import { PatientApiService, ReminderApiService, SqlConnectionService } from '@core/services';
 
@@ -24,12 +17,7 @@ import { PatientApiService, ReminderApiService, SqlConnectionService } from '@co
   selector: 'app-tab1',
   templateUrl: 'tab1.page.html',
   styleUrls: ['tab1.page.scss'],
-  imports: [
-    IonContent,
-    CardComponent,
-    ScheduleSectionComponent,
-    HeaderComponent,
-  ],
+  imports: [IonContent, CardComponent, ScheduleSectionComponent, WhatsappStudioComponent, HeaderComponent],
 })
 export class Tab1Page implements OnInit, ViewWillEnter {
   private patientApiService = inject(PatientApiService);
@@ -41,13 +29,9 @@ export class Tab1Page implements OnInit, ViewWillEnter {
   calendarClearOutline = calendarClearOutline;
   checkmarkDoneOutline = checkmarkDoneOutline;
 
-  // Reactive State Signals
   public patients = this.patientApiService.patients;
   public pushyaDates = this.reminderApiService.pushyaDates;
   public stats = this.reminderApiService.statistics;
-  public dbStatus = this.sqlConnectionService.connectionStatus;
-
-  // Dynamic upcoming Pushya session details computed from schedule and current date
   public upcomingPushya = this.reminderApiService.upcomingPushya;
 
   public nextPushya = computed(() => {
@@ -55,6 +39,10 @@ export class Tab1Page implements OnInit, ViewWillEnter {
     if (upcoming?.pushyaDate) return upcoming.pushyaDate;
     const list = this.pushyaDates();
     return list.length > 0 ? list[0].pushyaDate : '2026-09-10';
+  });
+
+  public upcomingLabel = computed(() => {
+    return this.upcomingPushya()?.label || 'Pushya Nakshatra Session';
   });
 
   public reminderDate = computed(() => {
@@ -78,22 +66,27 @@ export class Tab1Page implements OnInit, ViewWillEnter {
     return diff > 0 ? diff.toString() : '0';
   });
 
-  public nextSessionDisplay = computed(() => {
-    const dateStr = this.nextPushya();
-    if (!dateStr) return '';
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return '';
-    return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+  public nextSessionDisplay = computed(() => this.formatShortDate(this.nextPushya()));
+  public reminderDateDisplay = computed(() => this.formatShortDate(this.reminderDate()));
+
+  public totalPatientsDisplay = computed(() => {
+    const total = this.patientApiService.totalPatients();
+    return (total > 0 ? total : this.patients().length).toString();
   });
 
   public messagesReadDisplay = computed(() => {
-    const total = this.patients().length;
+    const total = this.patientApiService.totalPatients();
     const read = this.stats().totalRead;
     return `${read}/${total}`;
   });
 
   constructor() {
-    addIcons({ peopleOutline, leafOutline, notificationsOutline, starOutline, calendarClearOutline, checkmarkDoneOutline });
+    addIcons({
+      peopleOutline,
+      starOutline,
+      calendarClearOutline,
+      checkmarkDoneOutline,
+    });
   }
 
   ngOnInit(): void {
@@ -102,6 +95,13 @@ export class Tab1Page implements OnInit, ViewWillEnter {
 
   ionViewWillEnter(): void {
     this.refreshData();
+  }
+
+  private formatShortDate(dateStr: string): string {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return '';
+    return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
   }
 
   private refreshData(): void {

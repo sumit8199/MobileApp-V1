@@ -1,44 +1,14 @@
 import {
-  IPatientEntity,
   IPatientHistoryMap,
-  IPatientSessionRecord,
   StageDeliveryStatus,
 } from '../interfaces/patient.backend.interface.js';
+import {
+  calculateAge,
+  toPatientResponseDto,
+  toPatientListResponseDto,
+} from '../mappers/patient.mapper.js';
 
-/**
- * Calculates human-readable pediatric age from birth date (e.g. '18 mo', '2 yrs', '2 yrs 3 mo', '8 mo').
- */
-export function calculateAge(birthDateStr: string | Date): string {
-  if (!birthDateStr) return '';
-  const dob = new Date(birthDateStr);
-  if (isNaN(dob.getTime())) return '';
-
-  const today = new Date();
-  let years = today.getFullYear() - dob.getFullYear();
-  let months = today.getMonth() - dob.getMonth();
-  const days = today.getDate() - dob.getDate();
-
-  if (days < 0) {
-    months--;
-  }
-  if (months < 0) {
-    years--;
-    months += 12;
-  }
-
-  if (years < 0) return 'Just born';
-  if (years === 0) {
-    if (months === 0) {
-      const diffDays = Math.max(0, Math.floor((today.getTime() - dob.getTime()) / (1000 * 60 * 60 * 24)));
-      return diffDays === 1 ? '1 day' : `${diffDays} days`;
-    }
-    return months === 1 ? '1 mo' : `${months} mo`;
-  }
-  if (years === 1 && months === 0) return '1 yr';
-  if (months === 0) return `${years} yrs`;
-  if (years < 3) return `${years} yr${years > 1 ? 's' : ''} ${months} mo`;
-  return `${years} yrs`;
-}
+export { calculateAge, toPatientResponseDto, toPatientListResponseDto };
 
 export interface CreatePatientRequestDto {
   name: string;
@@ -102,11 +72,9 @@ export interface ApiResponse<T> {
 }
 
 export function buildCreatePatientDto(raw: any, doctorId?: string): CreatePatientRequestDto {
-  // Support both birthDate and fallback if client sent age
   let birthDate = raw.birthDate || raw.birth_date || '';
   if (!birthDate && raw.age) {
-    // If client supplied age string like '2 yrs', estimate birth date
-    const years = parseInt(raw.age) || 2;
+    const years = parseInt(raw.age, 10) || 2;
     const est = new Date();
     est.setFullYear(est.getFullYear() - years);
     birthDate = est.toISOString().split('T')[0];
@@ -138,24 +106,6 @@ export function buildUpdatePatientDto(raw: any): UpdatePatientRequestDto {
   return dto;
 }
 
-export function toPatientResponseDto(entity: IPatientEntity): PatientResponseDto {
-  const computedAge = calculateAge(entity.birthDate) || entity.age || '';
-  return {
-    id: entity.id,
-    name: entity.name,
-    birthDate: entity.birthDate || '',
-    age: computedAge,
-    phone: entity.phone,
-    registrationDate: entity.registrationDate,
-    doctorId: entity.doctorId,
-    history: entity.history || {},
-  };
-}
-
-export function toPatientListResponseDto(entities: IPatientEntity[]): PatientResponseDto[] {
-  return entities.map(toPatientResponseDto);
-}
-
 export function buildApiResponse<T>(
   data: T,
   message = 'Success',
@@ -185,4 +135,3 @@ export function buildPaginatedApiResponse<T>(
     databaseConnected,
   };
 }
-

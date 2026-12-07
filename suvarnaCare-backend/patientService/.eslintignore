@@ -1,6 +1,12 @@
 dist/
+build/
+coverage/
+data/
+deployments/
 scripts/
 cmd/
 tools/
-
+node_modules/
+*.tsbuildinfo
+*.cjs
 *.d.ts

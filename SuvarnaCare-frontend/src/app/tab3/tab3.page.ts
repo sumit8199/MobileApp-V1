@@ -151,5 +151,15 @@ export class Tab3Page implements OnInit, OnDestroy, ViewWillEnter {
     if (this.selectedPatientForEdit()?.id === patientId) {
       this.closeForm();
     }
+    // Re-verify current page bounds and reload
+    const current = this.currentPage();
+    const total = this.totalPatients();
+    const pSize = this.pageSize();
+    const maxPages = Math.ceil(total / pSize) || 1;
+    if (current > maxPages) {
+      this.onPageChange(maxPages);
+    } else {
+      this.fetchPatients();
+    }
   }
 }

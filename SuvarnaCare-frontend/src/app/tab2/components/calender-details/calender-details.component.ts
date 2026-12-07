@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, input, OnInit, output, inject, computed, signal } from '@angular/core';
+import { Component, input, output, inject, computed, signal } from '@angular/core';
 import { IonIcon, ToastController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -7,21 +7,17 @@ import {
   calendarOutline,
   star,
   checkmarkCircle,
-  checkmarkCircleOutline,
-  closeCircleOutline,
   timeOutline,
   peopleOutline,
   medkitOutline,
   searchOutline,
   checkmarkDoneOutline,
-  arrowUndoOutline,
-  sparklesOutline,
-  alertCircleOutline,
   informationCircleOutline,
   chevronBackOutline,
   chevronForwardOutline,
+  logoWhatsapp,
 } from 'ionicons/icons';
-import { PatientApiService } from '@core/services';
+import { PatientApiService, ReminderApiService } from '@core/services';
 import { Patient } from '@core/interfaces';
 
 @Component({
@@ -31,8 +27,9 @@ import { Patient } from '@core/interfaces';
   standalone: true,
   imports: [IonIcon, CommonModule],
 })
-export class CalenderDetailsComponent implements OnInit {
+export class CalenderDetailsComponent {
   private patientApiService = inject(PatientApiService);
+  private reminderApiService = inject(ReminderApiService);
   private toastCtrl = inject(ToastController);
 
   readonly selectedDate = input<string | null>(null);
@@ -40,21 +37,16 @@ export class CalenderDetailsComponent implements OnInit {
   readonly isSelectedPast = input(false);
   readonly patients = input<Patient[]>([]);
 
-  readonly close = output<void>();
+  readonly closeDetails = output<void>();
 
-  // Filter & Search state for attendance view
   public filter = signal<'all' | 'visited' | 'pending'>('all');
   public searchQuery = signal<string>('');
-
-  // Pagination state
   public currentPage = signal<number>(1);
-  public pageSize = signal<number>(4);
+  public pageSize = signal<number>(10);
 
-  // Single reactive source of truth for patient list
   public allPatients = computed(() => {
     const list = this.patientApiService.patients();
-    if (list && list.length > 0) return list;
-    return this.patients();
+    return list?.length > 0 ? list : this.patients();
   });
 
   constructor() {
@@ -63,23 +55,17 @@ export class CalenderDetailsComponent implements OnInit {
       calendarOutline,
       star,
       checkmarkCircle,
-      checkmarkCircleOutline,
-      closeCircleOutline,
       timeOutline,
       peopleOutline,
       medkitOutline,
       searchOutline,
       checkmarkDoneOutline,
-      arrowUndoOutline,
-      sparklesOutline,
-      alertCircleOutline,
       informationCircleOutline,
       chevronBackOutline,
       chevronForwardOutline,
+      logoWhatsapp,
     });
   }
-
-  ngOnInit() {}
 
   formatDate(date: string | null): string {
     if (!date) return '';
@@ -94,20 +80,14 @@ export class CalenderDetailsComponent implements OnInit {
   }
 
   onClose(): void {
-    this.close.emit();
+    this.closeDetails.emit();
   }
 
-  /**
-   * Only show patients when the date is a Pushyamrut (Pushya) date
-   * AND the patient was registered on or before the selected date.
-   */
   public eligiblePatients = computed(() => {
     const pDate = this.selectedDate();
-    const isPushya = this.isSelectedPushya();
-    if (!pDate || !isPushya) return [];
+    if (!pDate || !this.isSelectedPushya()) return [];
 
     const sessionDateMs = new Date(pDate).setHours(23, 59, 59, 999);
-
     return this.allPatients().filter((p) => {
       if (!p.registrationDate) return true;
       const regDateMs = new Date(p.registrationDate).getTime();
@@ -115,7 +95,6 @@ export class CalenderDetailsComponent implements OnInit {
     });
   });
 
-  /** Check if patient visited on this date */
   isPatientVisited(patient: Patient): boolean {
     const pDate = this.selectedDate();
     if (!pDate) return false;
@@ -124,7 +103,6 @@ export class CalenderDetailsComponent implements OnInit {
     return !!(history?.attended ?? history?.visited);
   }
 
-  /** Get visit time or label */
   getVisitTime(patient: Patient): string {
     const pDate = this.selectedDate();
     if (!pDate) return '';
@@ -133,7 +111,6 @@ export class CalenderDetailsComponent implements OnInit {
     return history?.attendedAt || history?.visitedAt || '';
   }
 
-  /** Total visited count for eligible registered patients on selected Pushyamrut date */
   public visitedCount = computed(() => {
     const pDate = this.selectedDate();
     if (!pDate || !this.isSelectedPushya()) return 0;
@@ -143,20 +120,16 @@ export class CalenderDetailsComponent implements OnInit {
     }).length;
   });
 
-  /** Total pending count */
-  public pendingCount = computed(() => {
-    if (!this.isSelectedPushya()) return 0;
-    return Math.max(0, this.eligiblePatients().length - this.visitedCount());
-  });
+  public pendingCount = computed(() =>
+    this.isSelectedPushya() ? Math.max(0, this.eligiblePatients().length - this.visitedCount()) : 0
+  );
 
-  /** Attendance rate percentage */
   public attendancePercentage = computed(() => {
     const total = this.eligiblePatients().length;
     if (total === 0 || !this.isSelectedPushya()) return 0;
     return Math.round((this.visitedCount() / total) * 100);
   });
 
-  /** Filtered patient list for display */
   public filteredPatients = computed(() => {
     if (!this.isSelectedPushya()) return [];
 
@@ -168,23 +141,16 @@ export class CalenderDetailsComponent implements OnInit {
     return list.filter((p) => {
       const h = pDate ? p.history?.[pDate] : undefined;
       const isVisited = !!(h?.attended ?? h?.visited);
-      
-      // Attendance status filter
       if (currentFilter === 'visited' && !isVisited) return false;
       if (currentFilter === 'pending' && isVisited) return false;
 
-      // Search filter
       if (query) {
-        const matchName = p.name.toLowerCase().includes(query);
-        const matchPhone = p.phone.includes(query);
-        return matchName || matchPhone;
+        return p.name.toLowerCase().includes(query) || p.phone.includes(query);
       }
-
       return true;
     });
   });
 
-  /** Paginated subset of filtered patients */
   public pagedPatients = computed(() => {
     const list = this.filteredPatients();
     const start = (this.currentPage() - 1) * this.pageSize();
@@ -196,19 +162,16 @@ export class CalenderDetailsComponent implements OnInit {
   );
 
   public startIndex = computed(() =>
-    this.filteredPatients().length === 0
-      ? 0
-      : (this.currentPage() - 1) * this.pageSize() + 1
+    this.filteredPatients().length === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1
   );
 
   public endIndex = computed(() =>
     Math.min(this.currentPage() * this.pageSize(), this.filteredPatients().length)
   );
 
-  public pagesArray = computed(() => {
-    const total = this.totalPages();
-    return Array.from({ length: total }, (_, i) => i + 1);
-  });
+  public pagesArray = computed(() =>
+    Array.from({ length: this.totalPages() }, (_, i) => i + 1)
+  );
 
   setFilter(filter: 'all' | 'visited' | 'pending'): void {
     this.filter.set(filter);
@@ -239,24 +202,17 @@ export class CalenderDetailsComponent implements OnInit {
     }
   }
 
-  /**
-   * Toggle visit status for a patient on the selected Pushyamrut date.
-   */
   async toggleVisit(patient: Patient): Promise<void> {
     const pDate = this.selectedDate();
     if (!pDate || !this.isSelectedPushya()) return;
 
-    const currentlyVisited = this.isPatientVisited(patient);
-    const newStatus = !currentlyVisited;
-
+    const newStatus = !this.isPatientVisited(patient);
     this.patientApiService.markVisit(patient.id, pDate, newStatus).subscribe({
       next: async () => {
-        const message = newStatus
-          ? `Marked ${patient.name} as Visited ✓`
-          : `Marked ${patient.name} as Pending`;
-        
         const toast = await this.toastCtrl.create({
-          message,
+          message: newStatus
+            ? `Marked ${patient.name} as Visited`
+            : `Marked ${patient.name} as Pending`,
           duration: 1500,
           position: 'bottom',
           color: newStatus ? 'success' : 'medium',
@@ -266,18 +222,14 @@ export class CalenderDetailsComponent implements OnInit {
     });
   }
 
-  /**
-   * Mark all eligible registered patients as visited for this Pushyamrut date in one click.
-   */
   async markAllVisited(): Promise<void> {
     const pDate = this.selectedDate();
     if (!pDate || !this.isSelectedPushya()) return;
 
     const unvisitedPatients = this.eligiblePatients().filter((p) => !p.history?.[pDate]?.visited);
-    
     if (unvisitedPatients.length === 0) {
       const toast = await this.toastCtrl.create({
-        message: 'All registered patients are already marked as visited for this session!',
+        message: 'All registered patients are already marked as visited for this session.',
         duration: 1500,
         position: 'bottom',
         color: 'warning',
@@ -291,11 +243,29 @@ export class CalenderDetailsComponent implements OnInit {
     });
 
     const toast = await this.toastCtrl.create({
-      message: `Marked all ${unvisitedPatients.length} patients as Visited ✓`,
+      message: `Marked ${unvisitedPatients.length} patients as Visited`,
       duration: 2000,
       position: 'bottom',
       color: 'success',
     });
     await toast.present();
+  }
+
+  async sendThankYouToAttended(): Promise<void> {
+    const pDate = this.selectedDate();
+    if (!pDate || !this.isSelectedPushya()) return;
+
+    this.reminderApiService.sendThankYouForSession(pDate).subscribe(async (res) => {
+      const msg = res
+        ? `Sent "Thanks for Attending" WhatsApp message to ${res.successCount} parent(s).`
+        : 'Unable to dispatch thank-you messages right now.';
+      const toast = await this.toastCtrl.create({
+        message: msg,
+        duration: 2200,
+        position: 'bottom',
+        color: res ? 'success' : 'warning',
+      });
+      await toast.present();
+    });
   }
 }

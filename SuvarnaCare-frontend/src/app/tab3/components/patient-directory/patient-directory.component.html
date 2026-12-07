@@ -57,7 +57,8 @@
         <div class="pagination-controls">
           <button
             type="button"
-            class="page-nav-btn"
+            class="page-nav-btn prev-btn"
+            id="prev-page-btn"
             [disabled]="currentPage() === 1"
             (click)="prevPage()"
             aria-label="Previous page"
@@ -70,6 +71,7 @@
               <button
                 type="button"
                 class="page-number-btn"
+                [id]="'page-btn-' + page"
                 [class.active]="currentPage() === page"
                 (click)="goToPage(page)"
               >
@@ -80,7 +82,8 @@
 
           <button
             type="button"
-            class="page-nav-btn"
+            class="page-nav-btn next-btn"
+            id="next-page-btn"
             [disabled]="currentPage() === totalPages()"
             (click)="nextPage()"
             aria-label="Next page"

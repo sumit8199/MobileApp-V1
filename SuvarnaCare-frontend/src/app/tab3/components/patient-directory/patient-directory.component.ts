@@ -1,15 +1,12 @@
-import { Component, input, OnInit, output, computed } from '@angular/core';
+import { Component, input, output, computed } from '@angular/core';
 import { addIcons } from 'ionicons';
 import {
   addOutline,
   closeCircleOutline,
   peopleOutline,
   searchOutline,
-  reloadOutline,
   chevronBackOutline,
   chevronForwardOutline,
-  createOutline,
-  trashOutline,
 } from 'ionicons/icons';
 import { IonIcon } from '@ionic/angular/standalone';
 import { CommonModule } from '@angular/common';
@@ -24,16 +21,15 @@ import { Patient } from '@core/interfaces';
   standalone: true,
   imports: [IonIcon, CommonModule, PatientCardComponent, FormsModule],
 })
-export class PatientDirectoryComponent implements OnInit {
+export class PatientDirectoryComponent {
   readonly patients = input.required<Patient[]>();
   readonly totalCount = input.required<number>();
   readonly nextPushya = input.required<string>();
   readonly search = input<string>('');
   readonly currentPage = input<number>(1);
-  readonly pageSize = input<number>(5);
+  readonly pageSize = input<number>(10);
   readonly totalPages = input<number>(1);
 
-  // Event emitters to notify parent page
   readonly searchChange = output<string>();
   readonly pageChange = output<number>();
   readonly openAddForm = output<void>();
@@ -41,19 +37,16 @@ export class PatientDirectoryComponent implements OnInit {
   readonly deletePatient = output<string>();
 
   public startIndex = computed(() =>
-    this.totalCount() === 0
-      ? 0
-      : (this.currentPage() - 1) * this.pageSize() + 1
+    this.totalCount() === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1
   );
 
   public endIndex = computed(() =>
     Math.min(this.currentPage() * this.pageSize(), this.totalCount())
   );
 
-  public pagesArray = computed(() => {
-    const total = this.totalPages();
-    return Array.from({ length: total }, (_, i) => i + 1);
-  });
+  public pagesArray = computed(() =>
+    Array.from({ length: this.totalPages() }, (_, i) => i + 1)
+  );
 
   constructor() {
     addIcons({
@@ -61,15 +54,10 @@ export class PatientDirectoryComponent implements OnInit {
       searchOutline,
       closeCircleOutline,
       peopleOutline,
-      reloadOutline,
       chevronBackOutline,
       chevronForwardOutline,
-      createOutline,
-      trashOutline,
     });
   }
-
-  ngOnInit() {}
 
   public onInput(query: string): void {
     this.searchChange.emit(query);
@@ -107,11 +95,10 @@ export class PatientDirectoryComponent implements OnInit {
 
   public formatDate(dateStr: string): string {
     if (!dateStr) return '';
-    const options: Intl.DateTimeFormatOptions = {
+    return new Date(dateStr).toLocaleDateString('en-US', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
-    };
-    return new Date(dateStr).toLocaleDateString('en-US', options);
+    });
   }
 }

@@ -1,131 +1,98 @@
 import { Request, Response } from 'express';
-import { PatientService } from '../services/patient.service.js';
-import { buildApiResponse, buildPaginatedApiResponse } from '../dtos/patient.backend.dto.js';
+import { HTTP_STATUS } from '../constants/http.constants.js';
 import { isSqlConnected } from '../database/sql-connection.js';
+import { buildApiResponse, buildPaginatedApiResponse } from '../dtos/patient.backend.dto.js';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware.js';
+import { PatientService } from '../services/patient.service.js';
+import { catchAsync, NotFoundError } from '../utils/app-error.js';
+import { ValidatedPatientQuery } from '../validations/patient.validation.js';
 
 export class PatientController {
-  private service: PatientService;
-
-  constructor(service = new PatientService()) {
-    this.service = service;
-  }
+  constructor(private readonly service = new PatientService()) {}
 
   private getDoctorId(req: Request): string {
     const authReq = req as AuthenticatedRequest;
     return authReq.user?.id || authReq.user?.email || 'usr_demo_001';
   }
 
-  getAll = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const doctorId = this.getDoctorId(req);
-      const search = req.query.search as string | undefined;
-      const start = req.query.start !== undefined ? parseInt(req.query.start as string, 10) : undefined;
-      const pageSize = req.query.pageSize !== undefined ? parseInt(req.query.pageSize as string, 10) : undefined;
-      const page = req.query.page !== undefined ? parseInt(req.query.page as string, 10) : undefined;
-      const limit = req.query.limit !== undefined ? parseInt(req.query.limit as string, 10) : undefined;
-      const offset = req.query.offset !== undefined ? parseInt(req.query.offset as string, 10) : undefined;
+  getAll = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const doctorId = this.getDoctorId(req);
+    const query = (req as Request & { validatedQuery?: ValidatedPatientQuery }).validatedQuery || {};
+    const result = await this.service.getAllPatients({ ...query, doctorId });
 
-      const result = await this.service.getAllPatients({ search, start, pageSize, page, limit, offset, doctorId });
-      
-      res.status(200).json(
-        buildPaginatedApiResponse(
-          result.items,
-          {
-            total: result.total,
-            start: result.start,
-            pageSize: result.pageSize,
-            page: result.page,
-            totalPages: result.totalPages,
-          },
-          `Retrieved ${result.items.length} patients successfully.`,
-          isSqlConnected()
-        )
-      );
-    } catch (error: any) {
-      res.status(500).json(buildApiResponse([], error.message, isSqlConnected()));
+    res.status(HTTP_STATUS.OK).json(
+      buildPaginatedApiResponse(
+        result.items,
+        {
+          total: result.total,
+          start: result.start,
+          pageSize: result.pageSize,
+          page: result.page,
+          totalPages: result.totalPages,
+        },
+        `Retrieved ${result.items.length} patients successfully.`,
+        isSqlConnected()
+      )
+    );
+  });
+
+  getById = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const doctorId = this.getDoctorId(req);
+    const patient = await this.service.getPatientById(req.params.id, doctorId);
+    if (!patient) {
+      throw new NotFoundError(`Patient with ID ${req.params.id} not found.`);
     }
-  };
+    res.status(HTTP_STATUS.OK).json(buildApiResponse(patient, 'Patient found.', isSqlConnected()));
+  });
 
-  getById = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const doctorId = this.getDoctorId(req);
-      const id = req.params.id;
-      const patient = await this.service.getPatientById(id, doctorId);
-      if (!patient) {
-        res.status(404).json(buildApiResponse(null, `Patient with ID ${id} not found.`, isSqlConnected()));
-        return;
-      }
-      res.status(200).json(buildApiResponse(patient, 'Patient found.', isSqlConnected()));
-    } catch (error: any) {
-      res.status(500).json(buildApiResponse(null, error.message, isSqlConnected()));
+  create = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const doctorId = this.getDoctorId(req);
+    const created = await this.service.registerPatient(req.body, doctorId);
+    res
+      .status(HTTP_STATUS.CREATED)
+      .json(buildApiResponse(created, 'Patient registered successfully.', isSqlConnected()));
+  });
+
+  update = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const doctorId = this.getDoctorId(req);
+    const updated = await this.service.updatePatient(req.params.id, req.body, doctorId);
+    if (!updated) {
+      throw new NotFoundError(`Patient with ID ${req.params.id} not found.`);
     }
-  };
+    res
+      .status(HTTP_STATUS.OK)
+      .json(buildApiResponse(updated, 'Patient updated successfully.', isSqlConnected()));
+  });
 
-  create = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const doctorId = this.getDoctorId(req);
-      const created = await this.service.registerPatient(req.body, doctorId);
-      res.status(201).json(buildApiResponse(created, 'Patient registered successfully in MySQL database.', isSqlConnected()));
-    } catch (error: any) {
-      res.status(400).json(buildApiResponse(null, error.message, isSqlConnected()));
+  delete = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const doctorId = this.getDoctorId(req);
+    const deleted = await this.service.deletePatient(req.params.id, doctorId);
+    if (!deleted) {
+      throw new NotFoundError(`Patient with ID ${req.params.id} not found.`);
     }
-  };
+    res
+      .status(HTTP_STATUS.OK)
+      .json(buildApiResponse({ id: req.params.id }, 'Patient deleted successfully.', isSqlConnected()));
+  });
 
-  update = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const doctorId = this.getDoctorId(req);
-      const id = req.params.id;
-      const updated = await this.service.updatePatient(id, req.body, doctorId);
-      if (!updated) {
-        res.status(404).json(buildApiResponse(null, `Patient with ID ${id} not found.`, isSqlConnected()));
-        return;
-      }
-      res.status(200).json(buildApiResponse(updated, 'Patient updated successfully.', isSqlConnected()));
-    } catch (error: any) {
-      res.status(400).json(buildApiResponse(null, error.message, isSqlConnected()));
+  addHistory = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const doctorId = this.getDoctorId(req);
+    const updated = await this.service.recordSessionHistory(req.params.id, req.body, doctorId);
+    if (!updated) {
+      throw new NotFoundError(`Patient with ID ${req.params.id} not found.`);
     }
-  };
+    res
+      .status(HTTP_STATUS.OK)
+      .json(buildApiResponse(updated, 'Patient session history saved.', isSqlConnected()));
+  });
 
-  delete = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const doctorId = this.getDoctorId(req);
-      const id = req.params.id;
-      const success = await this.service.deletePatient(id, doctorId);
-      if (!success) {
-        res.status(404).json(buildApiResponse(null, `Patient with ID ${id} not found.`, isSqlConnected()));
-        return;
-      }
-      res.status(200).json(buildApiResponse({ id }, 'Patient deleted successfully.', isSqlConnected()));
-    } catch (error: any) {
-      res.status(500).json(buildApiResponse(null, error.message, isSqlConnected()));
-    }
-  };
-
-  addHistory = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const doctorId = this.getDoctorId(req);
-      const id = req.params.id;
-      const updated = await this.service.recordSessionHistory(id, req.body, doctorId);
-      if (!updated) {
-        res.status(404).json(buildApiResponse(null, `Patient with ID ${id} not found.`, isSqlConnected()));
-        return;
-      }
-      res.status(200).json(buildApiResponse(updated, 'Patient session history saved.', isSqlConnected()));
-    } catch (error: any) {
-      res.status(400).json(buildApiResponse(null, error.message, isSqlConnected()));
-    }
-  };
-
-  healthCheck = async (_req: Request, res: Response): Promise<void> => {
-    const connected = isSqlConnected();
-    res.status(200).json({
+  healthCheck = (_req: Request, res: Response): void => {
+    res.status(HTTP_STATUS.OK).json({
       service: 'PatientService',
       status: 'UP',
       database: 'MySQL Server',
-      databaseConnected: connected,
+      databaseConnected: isSqlConnected(),
       timestamp: new Date().toISOString(),
     });
   };
 }
-

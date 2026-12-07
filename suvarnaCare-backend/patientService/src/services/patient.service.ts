@@ -1,4 +1,5 @@
 import { PatientRepository } from '../repositories/patient.repository.js';
+import { ReminderRepository } from '../repositories/reminder.repository.js';
 import {
   CreatePatientRequestDto,
   UpdatePatientRequestDto,
@@ -6,21 +7,19 @@ import {
   PatientResponseDto,
   buildCreatePatientDto,
   buildUpdatePatientDto,
-  toPatientResponseDto,
-  toPatientListResponseDto,
 } from '../dtos/patient.backend.dto.js';
+import { toPatientResponseDto, toPatientListResponseDto } from '../mappers/patient.mapper.js';
 import { IPaginatedResult, IPatientFilterQuery } from '../interfaces/patient.backend.interface.js';
+import { BadRequestError } from '../utils/app-error.js';
+import { calculateOffsetDate } from '../utils/date.util.js';
+import { logger } from '../utils/logger.js';
 
 export class PatientService {
-  private repository: PatientRepository;
+  constructor(
+    private readonly repository = new PatientRepository(),
+    private readonly reminderRepository = new ReminderRepository()
+  ) {}
 
-  constructor(repository = new PatientRepository()) {
-    this.repository = repository;
-  }
-
-  /**
-   * Retrieves all patients, optionally filtered by search text, doctor, and paginated.
-   */
   async getAllPatients(filter?: IPatientFilterQuery): Promise<IPaginatedResult<PatientResponseDto>> {
     const result = await this.repository.findAll(filter);
     return {
@@ -29,66 +28,102 @@ export class PatientService {
     };
   }
 
-  /**
-   * Retrieves a single patient by ID (scoped to doctor if provided).
-   */
   async getPatientById(id: string, doctorId?: string): Promise<PatientResponseDto | null> {
     const entity = await this.repository.findById(id, doctorId);
-    if (!entity) return null;
-    return toPatientResponseDto(entity);
+    return entity ? toPatientResponseDto(entity) : null;
   }
 
-  /**
-   * Creates a new patient with sanitized validation, doctor association, and DTO mapping.
-   */
-  async registerPatient(rawInput: any, doctorId?: string): Promise<PatientResponseDto> {
+  async registerPatient(rawInput: unknown, doctorId?: string): Promise<PatientResponseDto> {
     const dto: CreatePatientRequestDto = buildCreatePatientDto(rawInput, doctorId);
 
     if (!dto.name) {
-      throw new Error('Validation Error: Patient name is required.');
+      throw new BadRequestError('Validation Error: Patient name is required.');
     }
     if (!dto.phone || dto.phone.length !== 10) {
-      throw new Error('Validation Error: Valid 10-digit mobile number is required.');
+      throw new BadRequestError('Validation Error: Valid 10-digit mobile number is required.');
     }
 
     const created = await this.repository.create(dto);
     return toPatientResponseDto(created);
   }
 
-  /**
-   * Updates patient details (scoped to doctor if provided).
-   */
-  async updatePatient(id: string, rawInput: any, doctorId?: string): Promise<PatientResponseDto | null> {
+  async updatePatient(
+    id: string,
+    rawInput: unknown,
+    doctorId?: string
+  ): Promise<PatientResponseDto | null> {
     const dto: UpdatePatientRequestDto = buildUpdatePatientDto(rawInput);
     if (doctorId && !dto.doctorId) {
       dto.doctorId = doctorId;
     }
+
     const updated = await this.repository.update(id, dto, doctorId);
-    if (!updated) return null;
-    return toPatientResponseDto(updated);
+    return updated ? toPatientResponseDto(updated) : null;
   }
 
-  /**
-   * Deletes a patient (scoped to doctor if provided).
-   */
   async deletePatient(id: string, doctorId?: string): Promise<boolean> {
     return this.repository.delete(id, doctorId);
   }
 
-  /**
-   * Adds or updates session history for a Pushya date (scoped to doctor if provided).
-   */
   async recordSessionHistory(
     id: string,
     history: AddSessionHistoryRequestDto,
     doctorId?: string
   ): Promise<PatientResponseDto | null> {
     if (!history.pushyaDate) {
-      throw new Error('Validation Error: pushyaDate is required.');
+      throw new BadRequestError('Validation Error: pushyaDate is required.');
     }
+
     const updated = await this.repository.saveHistory(id, history, doctorId);
-    if (!updated) return null;
-    return toPatientResponseDto(updated);
+    if (updated) {
+      await this.syncThankYouReminderForVisit(updated.id, updated.name, updated.phone, history);
+    }
+    return updated ? toPatientResponseDto(updated) : null;
+  }
+
+  private async syncThankYouReminderForVisit(
+    patientId: string,
+    patientName: string,
+    phone: string,
+    history: AddSessionHistoryRequestDto
+  ): Promise<void> {
+    try {
+      const pushyaDate = history.pushyaDate || history.sessionDate;
+      if (!pushyaDate) return;
+
+      const isAttended =
+        history.attended !== undefined
+          ? Boolean(history.attended)
+          : history.visited !== undefined
+            ? Boolean(history.visited)
+            : true;
+
+      const existing = await this.reminderRepository.findByPatientDateStage(patientId, pushyaDate, 3);
+
+      if (isAttended) {
+        if (!existing) {
+          const followUpDate = calculateOffsetDate(pushyaDate, 1);
+          const created = await this.reminderRepository.createReminder({
+            patientId,
+            patientName,
+            phone,
+            pushyaDate,
+            stage: 3,
+            scheduledDate: followUpDate,
+          });
+          await this.reminderRepository.addLog(
+            created.id,
+            'THANK_YOU_SCHEDULED',
+            `Scheduled +1 day post-attendance thank-you message for ${patientName} (${followUpDate})`
+          );
+        }
+      } else if (existing && existing.status === 'scheduled') {
+        await this.reminderRepository.deletePendingReminder(existing.id);
+      }
+    } catch (err: any) {
+      logger.warn('Failed to sync +1 day thank-you reminder on attendance update', {
+        error: err?.message,
+      });
+    }
   }
 }
-
